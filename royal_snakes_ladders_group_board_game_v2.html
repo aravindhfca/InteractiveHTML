@@ -1,0 +1,3266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Royal Snakes &amp; Ladders — Group Board Game</title>
+  <style>
+    :root {
+      --bg-deep: #0b1f1a;
+      --bg-mid: #12332a;
+      --panel-bg: rgba(16, 40, 34, 0.86);
+      --panel-border: rgba(245, 208, 122, 0.28);
+      --gold: #f5c85b;
+      --gold-bright: #ffe28a;
+      --gold-dark: #b98223;
+      --wood-outer: #4a2511;
+      --wood-inner: #6e3b1d;
+      --text-main: #fdf8ee;
+      --text-muted: #b7cfc5;
+      --shadow-heavy: 0 20px 50px rgba(0, 0, 0, 0.55);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --accent: #ef4444;
+      --accent-glow: rgba(239, 68, 68, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow-x: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 18% 12%, rgba(36, 114, 88, 0.45), transparent 45%),
+        radial-gradient(circle at 82% 88%, rgba(185, 130, 35, 0.22), transparent 45%),
+        linear-gradient(145deg, #071713 0%, #0e2a23 48%, #091d18 100%);
+    }
+
+    /* Ambient animated background glow */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(rgba(255, 226, 138, 0.08) 1px, transparent 1px);
+      background-size: 28px 28px;
+      opacity: 0.5;
+      z-index: 0;
+    }
+
+    /* App Shell */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      min-height: 100dvh;
+      width: 100%;
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 10px 14px 12px;
+      gap: 10px;
+    }
+
+    /* Top Header */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--gold-bright), var(--gold-dark));
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      box-shadow: 0 4px 12px rgba(245, 200, 91, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 1.08rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      background: linear-gradient(90deg, #fff5d6, var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .device-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(245, 200, 91, 0.14);
+      border: 1px solid rgba(245, 200, 91, 0.32);
+      color: var(--gold-bright);
+      font-size: 0.68rem;
+      font-weight: 600;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(245, 200, 91, 0.5);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.muted {
+      opacity: 0.65;
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    /* Main Workspace Grid — Responsive across Desktop / Tablet / Phone */
+    .game-arena {
+      flex: 1;
+      display: grid;
+      gap: 14px;
+      min-height: 0;
+      align-items: stretch;
+    }
+
+    /* Desktop Layout (3 columns: Players | Board | Controls & Feed) */
+    body[data-device="desktop"] .game-arena {
+      grid-template-columns: 270px minmax(420px, 1fr) 295px;
+      align-items: center;
+    }
+
+    /* Tablet Layout (2 columns: Board | Combined Sidebar) */
+    body[data-device="tablet"] .game-arena {
+      grid-template-columns: minmax(360px, 1fr) 280px;
+      grid-template-rows: auto 1fr;
+    }
+
+    body[data-device="tablet"] .board-column {
+      grid-column: 1;
+      grid-row: 1 / span 2;
+      align-self: center;
+    }
+
+    body[data-device="tablet"] .controls-column {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    body[data-device="tablet"] .players-column {
+      grid-column: 2;
+      grid-row: 2;
+    }
+
+    /* Phone Layout (Stacked single column, thumb-friendly dock) */
+    body[data-device="phone"] .app-shell {
+      padding: 6px 8px 10px;
+      gap: 8px;
+    }
+
+    body[data-device="phone"] .top-bar {
+      padding: 6px 10px;
+      border-radius: 12px;
+    }
+
+    body[data-device="phone"] .brand-text h1 {
+      font-size: 0.95rem;
+    }
+
+    body[data-device="phone"] .icon-btn .btn-label {
+      display: none;
+    }
+
+    body[data-device="phone"] .icon-btn {
+      padding: 0 10px;
+      height: 34px;
+    }
+
+    body[data-device="phone"] .game-arena {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto auto;
+      gap: 8px;
+    }
+
+    body[data-device="phone"] .board-column {
+      order: 1;
+    }
+
+    body[data-device="phone"] .controls-column {
+      order: 2;
+    }
+
+    body[data-device="phone"] .players-column {
+      order: 3;
+    }
+
+    body[data-device="phone"] .feed-card {
+      display: none;
+    }
+
+    /* Glass Panels */
+    .panel-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    .panel-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Board Frame & Canvas */
+    .board-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      min-width: 0;
+    }
+
+    .board-frame {
+      position: relative;
+      width: 100%;
+      max-width: min(76vh, 690px);
+      aspect-ratio: 1 / 1;
+      padding: 12px;
+      border-radius: 22px;
+      background:
+        linear-gradient(145deg, #7c4421 0%, #4b2410 45%, #341709 100%);
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.6),
+        inset 0 2px 3px rgba(255, 224, 150, 0.45),
+        inset 0 -3px 8px rgba(0, 0, 0, 0.65);
+      border: 2px solid rgba(245, 200, 91, 0.45);
+    }
+
+    body[data-device="phone"] .board-frame {
+      max-width: min(96vw, 54vh);
+      padding: 7px;
+      border-radius: 16px;
+    }
+
+    /* Decorative brass corner studs */
+    .board-frame::before,
+    .board-frame::after {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border-radius: 17px;
+      border: 1px solid rgba(245, 200, 91, 0.25);
+      pointer-events: none;
+    }
+
+    .board-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fdf6e3;
+      box-shadow: inset 0 0 18px rgba(45, 22, 6, 0.35);
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: manipulation;
+    }
+
+    /* Floating Emoji Layer over board */
+    .reaction-stage {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 12;
+      border-radius: 12px;
+    }
+
+    .floating-emoji {
+      position: absolute;
+      bottom: 8%;
+      font-size: 2rem;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.35));
+      animation: floatUpEmoji 1.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes floatUpEmoji {
+      0% { transform: translateY(0) scale(0.5) rotate(-10deg); opacity: 0; }
+      18% { transform: translateY(-30px) scale(1.25) rotate(8deg); opacity: 1; }
+      100% { transform: translateY(-290px) scale(1.05) rotate(-14deg); opacity: 0; }
+    }
+
+    /* Animated Action Graphic Overlay (Ladder Climb & Snake Slide) */
+    .action-graphic-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 15;
+      opacity: 0;
+      transform: scale(0.82);
+      transition: opacity 0.26s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .action-graphic-overlay.active {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .action-graphic-card {
+      width: min(82%, 330px);
+      padding: 14px 16px 16px;
+      border-radius: 22px;
+      text-align: center;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.65);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .action-graphic-card.ladder-theme {
+      background: linear-gradient(155deg, rgba(16, 74, 52, 0.94), rgba(11, 46, 35, 0.96));
+      border-color: rgba(245, 200, 91, 0.8);
+    }
+
+    .action-graphic-card.snake-theme {
+      background: linear-gradient(155deg, rgba(84, 22, 34, 0.94), rgba(48, 12, 22, 0.96));
+      border-color: rgba(248, 113, 113, 0.8);
+    }
+
+    .action-graphic-svg-wrap {
+      width: 100%;
+      height: 128px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 6px;
+    }
+
+    .action-graphic-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .ladder-theme .action-graphic-badge {
+      background: rgba(245, 200, 91, 0.22);
+      color: var(--gold-bright);
+    }
+
+    .snake-theme .action-graphic-badge {
+      background: rgba(248, 113, 113, 0.24);
+      color: #fecaca;
+    }
+
+    .action-graphic-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 2px;
+    }
+
+    .action-graphic-sub {
+      font-size: 0.85rem;
+      color: rgba(255, 255, 255, 0.86);
+      font-weight: 600;
+    }
+
+    @keyframes climbTokenAnim {
+      0% { transform: translate(0px, 42px) scale(0.95); }
+      25% { transform: translate(-2px, 16px) scale(1.06); }
+      50% { transform: translate(2px, -10px) scale(0.98); }
+      75% { transform: translate(-2px, -34px) scale(1.08); }
+      100% { transform: translate(0px, -52px) scale(1.12); }
+    }
+
+    @keyframes slideTokenAnim {
+      0% { transform: translate(-46px, -42px) rotate(0deg); }
+      25% { transform: translate(26px, -18px) rotate(110deg); }
+      50% { transform: translate(-30px, 10px) rotate(220deg); }
+      75% { transform: translate(34px, 30px) rotate(320deg); }
+      100% { transform: translate(48px, 44px) rotate(390deg); }
+    }
+
+    @keyframes sparklePulse {
+      0%, 100% { opacity: 0.35; transform: scale(0.75); }
+      50% { opacity: 1; transform: scale(1.25); }
+    }
+
+    .svg-climb-token {
+      animation: climbTokenAnim 1.45s ease-in-out infinite alternate;
+      transform-origin: center;
+    }
+
+    .svg-slide-token {
+      animation: slideTokenAnim 1.45s ease-in-out infinite;
+      transform-origin: center;
+    }
+
+    .svg-sparkle {
+      animation: sparklePulse 0.9s ease-in-out infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    /* Live Banner Pill below/over board on Phone */
+    .live-ticker {
+      margin-top: 8px;
+      width: 100%;
+      max-width: min(76vh, 690px);
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: rgba(10, 29, 24, 0.82);
+      border: 1px solid rgba(245, 200, 91, 0.22);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #f8f1df;
+      text-align: center;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    body[data-device="phone"] .live-ticker {
+      margin-top: 6px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      min-height: 32px;
+    }
+
+    /* Players Column */
+    .players-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .player-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    body[data-device="phone"] .player-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .player-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid rgba(255, 255, 255, 0.08);
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+      position: relative;
+    }
+
+    .player-card.active {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--player-color, var(--gold));
+      box-shadow: 0 0 0 1px var(--player-color, var(--gold)), 0 8px 20px rgba(0, 0, 0, 0.32);
+      transform: translateY(-1px);
+    }
+
+    .player-token-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.82rem;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+      box-shadow: inset 0 3px 6px rgba(255, 255, 255, 0.45), 0 4px 10px rgba(0, 0, 0, 0.35);
+      border: 2px solid rgba(255, 255, 255, 0.8);
+      flex-shrink: 0;
+    }
+
+    body[data-device="phone"] .player-token-badge {
+      width: 30px;
+      height: 30px;
+      font-size: 0.72rem;
+    }
+
+    .player-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .player-name-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bot-tag {
+      font-size: 0.62rem;
+      padding: 1px 5px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.15);
+      color: var(--gold-bright);
+      font-weight: 700;
+    }
+
+    .player-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .progress-bar-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.1);
+      margin-top: 5px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.35s ease;
+    }
+
+    .player-tile-num {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--gold-bright);
+      min-width: 30px;
+      text-align: right;
+    }
+
+    /* Controls Column (Dice Arena + Reactions + Feed) */
+    .controls-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .turn-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+      border-color: var(--accent-glow);
+      transition: border-color 0.25s ease;
+    }
+
+    body[data-device="phone"] .turn-card {
+      flex-direction: row;
+      justify-content: space-between;
+      text-align: left;
+      padding: 10px 12px;
+      gap: 10px;
+    }
+
+    .turn-header {
+      width: 100%;
+    }
+
+    body[data-device="phone"] .turn-header {
+      width: auto;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .turn-eyebrow {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .turn-player-name {
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: #fff;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    body[data-device="phone"] .turn-player-name {
+      justify-content: flex-start;
+      font-size: 1rem;
+    }
+
+    .turn-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* 3D Dice Cube */
+    .dice-stage {
+      width: 78px;
+      height: 78px;
+      perspective: 420px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    body[data-device="phone"] .dice-stage {
+      width: 58px;
+      height: 58px;
+    }
+
+    .dice-cube {
+      width: 62px;
+      height: 62px;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.72s cubic-bezier(0.2, 0.85, 0.28, 1.08);
+      transform: rotateX(-20deg) rotateY(25deg);
+    }
+
+    body[data-device="phone"] .dice-cube {
+      width: 48px;
+      height: 48px;
+    }
+
+    .dice-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 13px;
+      background: linear-gradient(145deg, #ffffff 0%, #f5ebd6 100%);
+      border: 2px solid #d4b886;
+      box-shadow: inset 0 0 10px rgba(155, 118, 56, 0.25);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 8px;
+      gap: 3px;
+      backface-visibility: hidden;
+    }
+
+    body[data-device="phone"] .dice-face {
+      border-radius: 10px;
+      padding: 6px;
+    }
+
+    .pip {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #374151, #111827);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+      align-self: center;
+      justify-self: center;
+      transform: scale(0.82);
+    }
+
+    .dice-face.face-1 .pip {
+      background: radial-gradient(circle at 35% 35%, #ef4444, #991b1b);
+      transform: scale(1.05);
+    }
+
+    /* Face positions (half of 62px = 31px; phone half of 48px = 24px) */
+    .face-1 { transform: rotateY(0deg) translateZ(31px); }
+    .face-2 { transform: rotateY(90deg) translateZ(31px); }
+    .face-3 { transform: rotateX(90deg) translateZ(31px); }
+    .face-4 { transform: rotateX(-90deg) translateZ(31px); }
+    .face-5 { transform: rotateY(-90deg) translateZ(31px); }
+    .face-6 { transform: rotateY(180deg) translateZ(31px); }
+
+    body[data-device="phone"] .face-1 { transform: rotateY(0deg) translateZ(24px); }
+    body[data-device="phone"] .face-2 { transform: rotateY(90deg) translateZ(24px); }
+    body[data-device="phone"] .face-3 { transform: rotateX(90deg) translateZ(24px); }
+    body[data-device="phone"] .face-4 { transform: rotateX(-90deg) translateZ(24px); }
+    body[data-device="phone"] .face-5 { transform: rotateY(-90deg) translateZ(24px); }
+    body[data-device="phone"] .face-6 { transform: rotateY(180deg) translateZ(24px); }
+
+    /* Roll Button */
+    .roll-btn {
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 14px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 72%, #000));
+      box-shadow: 0 10px 24px var(--accent-glow), inset 0 1px 2px rgba(255, 255, 255, 0.4);
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease, opacity 0.2s ease;
+    }
+
+    body[data-device="phone"] .roll-btn {
+      width: auto;
+      padding: 12px 18px;
+      font-size: 0.92rem;
+      white-space: nowrap;
+    }
+
+    .roll-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .roll-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .roll-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .roll-hint {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    body[data-device="phone"] .roll-hint {
+      display: none;
+    }
+
+    /* Group Reactions Bar */
+    .reactions-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .react-btn {
+      flex: 1;
+      height: 38px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      font-size: 1.15rem;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .react-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      transform: translateY(-2px);
+    }
+
+    .react-btn:active {
+      transform: scale(0.9);
+    }
+
+    /* Activity Feed */
+    .feed-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 195px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .feed-list::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .feed-list::-webkit-scrollbar-thumb {
+      background: rgba(245, 200, 91, 0.3);
+      border-radius: 99px;
+    }
+
+    .feed-item {
+      font-size: 0.78rem;
+      line-height: 1.35;
+      padding: 7px 9px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.045);
+      border-left: 3px solid var(--gold);
+      color: #edf5f1;
+    }
+
+    .feed-item.ladder { border-left-color: #34d399; }
+    .feed-item.snake { border-left-color: #f87171; }
+    .feed-item.bonus { border-left-color: #fbbf24; }
+
+    /* Modals (Setup, Rules, Victory) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(4, 15, 12, 0.78);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 540px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, #13362c 0%, #0b221c 100%);
+      border: 1.5px solid rgba(245, 200, 91, 0.45);
+      border-radius: 24px;
+      padding: 22px 20px;
+      box-shadow: var(--shadow-heavy);
+      transform: translateY(14px) scale(0.97);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .modal-header h2 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, #fff6db, var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .modal-header p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Player Count Selector */
+    .count-selector {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .count-btn {
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .count-btn.selected {
+      background: rgba(245, 200, 91, 0.2);
+      border-color: var(--gold);
+      color: var(--gold-bright);
+      box-shadow: 0 4px 14px rgba(245, 200, 91, 0.2);
+    }
+
+    /* Player Setup Rows */
+    .setup-players {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .setup-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .setup-preview {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.84rem;
+      color: #fff;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      box-shadow: inset 0 3px 6px rgba(255, 255, 255, 0.4), 0 4px 10px rgba(0, 0, 0, 0.3);
+      flex-shrink: 0;
+    }
+
+    .setup-name-input {
+      flex: 1;
+      min-width: 115px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(5, 18, 14, 0.65);
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .setup-name-input:focus {
+      border-color: var(--gold);
+    }
+
+    .swatch-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .swatch-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .swatch-btn:hover {
+      transform: scale(1.12);
+    }
+
+    .swatch-btn.picked {
+      border-color: #fff;
+      transform: scale(1.16);
+      box-shadow: 0 0 0 2px rgba(245, 200, 91, 0.9);
+    }
+
+    .swatch-btn.taken::after {
+      content: attr(data-owner);
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 0.56rem;
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.92);
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 50%;
+    }
+
+    .bot-toggle {
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .bot-toggle.is-bot {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: rgba(96, 165, 250, 0.6);
+      color: #bfdbfe;
+    }
+
+    .rule-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.045);
+      margin-bottom: 16px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .rule-toggle-row label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    .primary-cta {
+      width: 100%;
+      padding: 14px 20px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, var(--gold-bright), var(--gold-dark));
+      color: #1f1302;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(245, 200, 91, 0.32);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .primary-cta:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .primary-cta:active {
+      transform: scale(0.98);
+    }
+
+    .secondary-cta {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .secondary-cta:hover {
+      background: rgba(255, 255, 255, 0.13);
+    }
+
+    /* Victory Stats Grid */
+    .victory-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 14px 0 18px;
+    }
+
+    .stat-box {
+      padding: 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      text-align: center;
+    }
+
+    .stat-box .stat-val {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--gold-bright);
+    }
+
+    .stat-box .stat-lbl {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .rules-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 16px;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      color: #e2efe9;
+    }
+
+    .rules-list div {
+      padding: 9px 11px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+  </style>
+</head>
+<body data-device="desktop">
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🎲</div>
+        <div class="brand-text">
+          <h1>Royal Snakes &amp; Ladders</h1>
+          <div class="brand-sub">
+            <span id="deviceBadge" class="device-pill">🖥️ Desktop</span>
+            <span id="ruleStatusText">Exact 100 to Win</span>
+          </div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="soundToggleBtn" class="icon-btn" type="button" title="Toggle Sound">
+          <span id="soundIcon">🔊</span>
+          <span class="btn-label">Sound</span>
+        </button>
+        <button id="rulesBtn" class="icon-btn" type="button" title="Game Rules">
+          <span>📜</span>
+          <span class="btn-label">Rules</span>
+        </button>
+        <button id="setupBtn" class="icon-btn" type="button" title="Players & Setup">
+          <span>👥</span>
+          <span class="btn-label">New Game</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Arena -->
+    <main class="game-arena">
+      <!-- Players Panel -->
+      <section class="players-column">
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Players</span>
+            <span id="turnCountLabel">Turn 1</span>
+          </div>
+          <div id="playerList" class="player-list"></div>
+        </div>
+      </section>
+
+      <!-- Board Centerpiece -->
+      <section class="board-column">
+        <div class="board-frame">
+          <div class="board-inner">
+            <canvas id="gameCanvas" aria-label="Snakes and Ladders Board"></canvas>
+            <div id="reactionStage" class="reaction-stage"></div>
+
+            <!-- Animated Ladder Climb / Snake Slide Action Graphic -->
+            <div id="actionGraphicOverlay" class="action-graphic-overlay" aria-live="polite">
+              <div id="actionGraphicCard" class="action-graphic-card ladder-theme">
+                <div id="actionGraphicSvgWrap" class="action-graphic-svg-wrap"></div>
+                <div id="actionGraphicBadge" class="action-graphic-badge">Ladder Boost</div>
+                <div id="actionGraphicTitle" class="action-graphic-title">Climbing Up!</div>
+                <div id="actionGraphicSub" class="action-graphic-sub">Tile 4 → 25 (+21)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="liveTicker" class="live-ticker">🎲 Set up your players to begin the adventure!</div>
+      </section>
+
+      <!-- Controls, Dice, Reactions & Feed -->
+      <section class="controls-column">
+        <div id="turnCard" class="panel-card turn-card">
+          <div class="turn-header">
+            <div class="turn-eyebrow" id="turnEyebrow">Current Turn</div>
+            <div class="turn-player-name">
+              <span class="turn-dot" id="turnDot"></span>
+              <span id="activePlayerLabel">Player 1</span>
+            </div>
+          </div>
+
+          <div id="diceStage" class="dice-stage" role="button" tabindex="0" aria-label="Roll Dice">
+            <div id="diceCube" class="dice-cube">
+              <div class="dice-face face-1">
+                <span></span><span></span><span></span>
+                <span></span><span class="pip"></span><span></span>
+                <span></span><span></span><span></span>
+              </div>
+              <div class="dice-face face-2">
+                <span class="pip"></span><span></span><span></span>
+                <span></span><span></span><span></span>
+                <span></span><span></span><span class="pip"></span>
+              </div>
+              <div class="dice-face face-3">
+                <span class="pip"></span><span></span><span></span>
+                <span></span><span class="pip"></span><span></span>
+                <span></span><span></span><span class="pip"></span>
+              </div>
+              <div class="dice-face face-4">
+                <span class="pip"></span><span></span><span class="pip"></span>
+                <span></span><span></span><span></span>
+                <span class="pip"></span><span></span><span class="pip"></span>
+              </div>
+              <div class="dice-face face-5">
+                <span class="pip"></span><span></span><span class="pip"></span>
+                <span></span><span class="pip"></span><span></span>
+                <span class="pip"></span><span></span><span class="pip"></span>
+              </div>
+              <div class="dice-face face-6">
+                <span class="pip"></span><span></span><span class="pip"></span>
+                <span class="pip"></span><span></span><span class="pip"></span>
+                <span class="pip"></span><span></span><span class="pip"></span>
+              </div>
+            </div>
+          </div>
+
+          <button id="rollBtn" class="roll-btn" type="button">ROLL DICE</button>
+          <div class="roll-hint">Tap dice or press Space to roll</div>
+        </div>
+
+
+
+        <div class="panel-card feed-card">
+          <div class="panel-title"><span>Play-by-Play</span></div>
+          <div id="feedList" class="feed-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Setup Modal -->
+  <div id="setupModal" class="modal-backdrop open" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="setupTitle">Choose Players &amp; Colors</h2>
+        <p>Pick 2 to 4 players, add initials or a short name, and choose a unique color for each.</p>
+      </div>
+
+      <div class="count-selector" id="countSelector">
+        <button class="count-btn selected" type="button" data-count="2">2 Players</button>
+        <button class="count-btn" type="button" data-count="3">3 Players</button>
+        <button class="count-btn" type="button" data-count="4">4 Players</button>
+      </div>
+
+      <div id="setupPlayersList" class="setup-players"></div>
+
+      <div class="rule-toggle-row">
+        <label>
+          <input type="checkbox" id="bounceBackToggle" />
+          <span>Bounce back on overshoot past 100</span>
+        </label>
+        <span style="font-size: 0.72rem;">6 = Bonus Roll</span>
+      </div>
+
+      <button id="startGameBtn" class="primary-cta" type="button">Start Adventure 🎲</button>
+    </div>
+  </div>
+
+  <!-- Rules Modal -->
+  <div id="rulesModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="rulesTitle">How to Play</h2>
+        <p>Classic Snakes &amp; Ladders crafted for lively group play</p>
+      </div>
+      <div class="rules-list">
+        <div>🎲 <strong>Roll &amp; Hop:</strong> Tap the dice, press Roll, or hit Spacebar. Your token hops box by box across the 1–100 board.</div>
+        <div>🪜 <strong>Ladders:</strong> Land at the base of a bamboo ladder to rocket straight up to the top tile!</div>
+        <div>🐍 <strong>Snakes:</strong> Land on a serpent's head and watch your token slide all the way down to its tail.</div>
+        <div>⭐ <strong>Lucky Six:</strong> Rolling a 6 grants an immediate bonus roll (up to two consecutive bonus rolls).</div>
+        <div>👑 <strong>Winning:</strong> First player to reach Tile 100 claims the Royal Crown!</div>
+      </div>
+      <button id="closeRulesBtn" class="primary-cta" type="button">Got It!</button>
+    </div>
+  </div>
+
+  <!-- Victory Modal -->
+  <div id="victoryModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+    <div class="modal-card" style="text-align: center;">
+      <div style="font-size: 3.2rem; margin-bottom: 4px;">👑</div>
+      <div class="modal-header" style="margin-bottom: 8px;">
+        <h2 id="victoryTitle">Player 1 Wins!</h2>
+        <p id="victorySub">Conquered Tile 100 in grand style!</p>
+      </div>
+      <div id="victoryStats" class="victory-stats"></div>
+      <div class="btn-row">
+        <button id="rematchBtn" class="primary-cta" type="button">Play Again</button>
+        <button id="changePlayersBtn" class="secondary-cta" type="button">Change Players</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. CONSTANTS & BOARD DEFINITION
+      // ============================================================
+      const COLOR_PALETTE = [
+        { id: 'ruby',     name: 'Ruby',     hex: '#ef4444', dark: '#991b1b', light: '#fca5a5', glow: 'rgba(239,68,68,0.45)' },
+        { id: 'sapphire', name: 'Sapphire', hex: '#3b82f6', dark: '#1e40af', light: '#93c5fd', glow: 'rgba(59,130,246,0.45)' },
+        { id: 'emerald',  name: 'Emerald',  hex: '#10b981', dark: '#065f46', light: '#6ee7b7', glow: 'rgba(16,185,129,0.45)' },
+        { id: 'amber',    name: 'Amber',    hex: '#f59e0b', dark: '#92400e', light: '#fcd34d', glow: 'rgba(245,158,11,0.45)' }
+      ];
+
+      // 7 Ladders (all 28 snake+ladder endpoints strictly unique)
+      const LADDERS = [
+        { from: 4,  to: 25 },
+        { from: 13, to: 46 },
+        { from: 33, to: 49 },
+        { from: 42, to: 63 },
+        { from: 50, to: 69 },
+        { from: 62, to: 81 },
+        { from: 74, to: 92 }
+      ];
+
+      // 7 Expressive Snakes with distinct jewel palettes
+      const SNAKES = [
+        { from: 27, to: 5,  body: '#0ea5e9', belly: '#bae6fd', dark: '#0369a1', spot: '#0284c7', name: 'Azure Mamba' },
+        { from: 40, to: 3,  body: '#f97316', belly: '#ffedd5', dark: '#9a3412', spot: '#c2410c', name: 'Coral Cobra' },
+        { from: 43, to: 18, body: '#eab308', belly: '#fef9c3', dark: '#854d0e', spot: '#a16207', name: 'Golden Viper' },
+        { from: 54, to: 31, body: '#a855f7', belly: '#f3e8ff', dark: '#581c87', spot: '#7e22ce', name: 'Amethyst Python' },
+        { from: 66, to: 45, body: '#e11d48', belly: '#ffe4e6', dark: '#881337', spot: '#be123c', name: 'Crimson Boa' },
+        { from: 89, to: 53, body: '#16a34a', belly: '#dcfce7', dark: '#14532d', spot: '#15803d', name: 'Emerald Serpent' },
+        { from: 98, to: 79, body: '#dc2626', belly: '#fde047', dark: '#450a0a', spot: '#991b1b', name: 'Royal Dragon Snake' }
+      ];
+
+      const LADDER_MAP = Object.fromEntries(LADDERS.map(l => [l.from, l]));
+      const SNAKE_MAP  = Object.fromEntries(SNAKES.map(s => [s.from, s]));
+
+      const TILE_PALETTE = [
+        '#fdf7e7', '#eef5e6', '#faeedc', '#e8f1f5', '#f9ecea'
+      ];
+
+      // 3D Dice final face rotations (matching CSS face transforms)
+      const DICE_ROTATIONS = {
+        1: { x: 0,   y: 0 },
+        2: { x: 0,   y: -90 },
+        3: { x: -90, y: 0 },
+        4: { x: 90,  y: 0 },
+        5: { x: 0,   y: 90 },
+        6: { x: 0,   y: 180 }
+      };
+
+      // ============================================================
+      // 2. WEB AUDIO SYNTHESIZED SOUND ENGINE
+      // ============================================================
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+
+        ensure() {
+          if (this.muted) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        tone(freq, duration, type = 'sine', gainVal = 0.14, delay = 0, slideTo = null) {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), now + duration);
+          }
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(gainVal, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+
+        click() {
+          this.tone(520, 0.055, 'triangle', 0.09, 0, 740);
+        }
+
+        diceRoll() {
+          for (let i = 0; i < 7; i++) {
+            const f = 220 + Math.random() * 260;
+            this.tone(f, 0.045, 'square', 0.045, i * 0.075, f * 0.7);
+          }
+          this.tone(150, 0.11, 'triangle', 0.14, 0.56, 95);
+        }
+
+        hop(stepIndex) {
+          const base = 360 + (stepIndex % 6) * 48;
+          this.tone(base, 0.095, 'sine', 0.14, 0, base * 1.28);
+        }
+
+        ladderClimb() {
+          const notes = [392, 440, 493.88, 587.33, 659.25, 783.99, 987.77, 1174.66];
+          notes.forEach((n, idx) => {
+            this.tone(n, 0.22, 'triangle', 0.13, idx * 0.095);
+            this.tone(n * 1.5, 0.16, 'sine', 0.05, idx * 0.095 + 0.03);
+          });
+        }
+
+        hiss() {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const dur = 0.42;
+          const bufSize = Math.floor(ctx.sampleRate * dur);
+          const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < bufSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(3400, ctx.currentTime);
+          filter.Q.setValueAtTime(2.2, ctx.currentTime);
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.001, ctx.currentTime);
+          gain.gain.linearRampToValueAtTime(0.14, ctx.currentTime + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          src.start();
+        }
+
+        snakeSlide() {
+          this.hiss();
+          this.tone(760, 0.78, 'sawtooth', 0.09, 0, 145);
+          this.tone(620, 0.78, 'sine', 0.12, 0.05, 110);
+          // Comical boing at bottom
+          this.tone(130, 0.24, 'triangle', 0.16, 0.82, 260);
+          this.tone(240, 0.18, 'sine', 0.11, 0.96, 150);
+        }
+
+        bonusSix() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
+            this.tone(n, 0.18, 'triangle', 0.12, i * 0.07);
+          });
+        }
+
+        overshoot() {
+          this.tone(310, 0.16, 'triangle', 0.12, 0, 210);
+          this.tone(210, 0.2, 'triangle', 0.1, 0.14, 160);
+        }
+
+        reaction() {
+          this.tone(580, 0.09, 'sine', 0.1, 0, 880);
+        }
+
+        victory() {
+          const melody = [
+            { f: 523.25, t: 0,    d: 0.18 },
+            { f: 659.25, t: 0.14, d: 0.18 },
+            { f: 783.99, t: 0.28, d: 0.18 },
+            { f: 1046.5, t: 0.44, d: 0.45 },
+            { f: 783.99, t: 0.72, d: 0.16 },
+            { f: 1046.5, t: 0.88, d: 0.65 }
+          ];
+          melody.forEach(m => {
+            this.tone(m.f, m.d, 'triangle', 0.16, m.t);
+            this.tone(m.f * 0.5, m.d, 'sine', 0.08, m.t);
+          });
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      // ============================================================
+      // 3. STATE MANAGEMENT
+      // ============================================================
+      const state = {
+        device: 'desktop',
+        playerCount: 2,
+        bounceBack: false,
+        setupDraft: [
+          { name: 'Player 1', colorIdx: 0, isBot: false },
+          { name: 'Player 2', colorIdx: 1, isBot: false },
+          { name: 'Player 3', colorIdx: 2, isBot: false },
+          { name: 'Player 4', colorIdx: 3, isBot: false }
+        ],
+        players: [],
+        activeIdx: 0,
+        turnNumber: 1,
+        consecutiveSixes: 0,
+        isAnimating: false,
+        gameOver: false,
+        diceSpinCount: 0,
+        lastRoll: 1,
+        highlightTile: null,
+        highlightColor: null,
+        // Per-player visual position (for smooth hopping, climbing, sliding)
+        tokenVisuals: [],
+        particles: [],
+        confetti: [],
+        fireflies: [],
+        floatingLabels: [],
+        rafId: null,
+        botTimer: null,
+        actionOverlayTimer: null
+      };
+
+      // DOM References
+      const dom = {
+        canvas: document.getElementById('gameCanvas'),
+        ctx: document.getElementById('gameCanvas').getContext('2d'),
+        deviceBadge: document.getElementById('deviceBadge'),
+        ruleStatusText: document.getElementById('ruleStatusText'),
+        soundToggleBtn: document.getElementById('soundToggleBtn'),
+        soundIcon: document.getElementById('soundIcon'),
+        rulesBtn: document.getElementById('rulesBtn'),
+        setupBtn: document.getElementById('setupBtn'),
+        playerList: document.getElementById('playerList'),
+        turnCountLabel: document.getElementById('turnCountLabel'),
+        turnCard: document.getElementById('turnCard'),
+        turnEyebrow: document.getElementById('turnEyebrow'),
+        turnDot: document.getElementById('turnDot'),
+        activePlayerLabel: document.getElementById('activePlayerLabel'),
+        diceStage: document.getElementById('diceStage'),
+        diceCube: document.getElementById('diceCube'),
+        rollBtn: document.getElementById('rollBtn'),
+        liveTicker: document.getElementById('liveTicker'),
+        feedList: document.getElementById('feedList'),
+        reactionStage: document.getElementById('reactionStage'),
+        actionOverlay: document.getElementById('actionGraphicOverlay'),
+        actionCard: document.getElementById('actionGraphicCard'),
+        actionSvgWrap: document.getElementById('actionGraphicSvgWrap'),
+        actionBadge: document.getElementById('actionGraphicBadge'),
+        actionTitle: document.getElementById('actionGraphicTitle'),
+        actionSub: document.getElementById('actionGraphicSub'),
+        setupModal: document.getElementById('setupModal'),
+        countSelector: document.getElementById('countSelector'),
+        setupPlayersList: document.getElementById('setupPlayersList'),
+        bounceBackToggle: document.getElementById('bounceBackToggle'),
+        startGameBtn: document.getElementById('startGameBtn'),
+        rulesModal: document.getElementById('rulesModal'),
+        closeRulesBtn: document.getElementById('closeRulesBtn'),
+        victoryModal: document.getElementById('victoryModal'),
+        victoryTitle: document.getElementById('victoryTitle'),
+        victorySub: document.getElementById('victorySub'),
+        victoryStats: document.getElementById('victoryStats'),
+        rematchBtn: document.getElementById('rematchBtn'),
+        changePlayersBtn: document.getElementById('changePlayersBtn')
+      };
+
+      // ============================================================
+      // 4. RESPONSIVE DEVICE DETECTION & CANVAS SIZING
+      // ============================================================
+      let boardSize = 600;
+      let tileSize = 60;
+
+      function detectDeviceAndResize() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        let device = 'desktop';
+        let label = '🖥️ Desktop';
+        if (w < 740 || (w < 900 && h > w * 1.15)) {
+          device = 'phone';
+          label = '📱 Mobile';
+        } else if (w < 1140) {
+          device = 'tablet';
+          label = '📲 Tablet';
+        }
+        state.device = device;
+        document.body.setAttribute('data-device', device);
+        dom.deviceBadge.textContent = label;
+
+        const rect = dom.canvas.parentElement.getBoundingClientRect();
+        const size = Math.max(240, Math.floor(Math.min(rect.width, rect.height)));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        boardSize = size;
+        tileSize = boardSize / 10;
+
+        dom.canvas.width = Math.round(size * dpr);
+        dom.canvas.height = Math.round(size * dpr);
+        dom.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Snap idle tokens to updated coordinates
+        state.players.forEach((p, idx) => {
+          if (state.tokenVisuals[idx] && !state.tokenVisuals[idx].animating) {
+            const pt = getTileCenterWithOffset(p.tile, idx);
+            state.tokenVisuals[idx].x = pt.x;
+            state.tokenVisuals[idx].y = pt.y;
+          }
+        });
+      }
+
+      // ============================================================
+      // 5. BOARD GEOMETRY HELPERS
+      // ============================================================
+      function tileToGrid(tile) {
+        const clamped = Math.max(1, Math.min(100, tile));
+        const row = Math.floor((clamped - 1) / 10); // 0 bottom .. 9 top
+        const colInRow = (clamped - 1) % 10;
+        const col = row % 2 === 0 ? colInRow : 9 - colInRow;
+        return { row, col };
+      }
+
+      function tileToCenter(tile) {
+        if (tile <= 0) {
+          // Waiting just off Tile 1 bottom-left
+          return { x: tileSize * 0.35, y: boardSize - tileSize * 0.32 };
+        }
+        const { row, col } = tileToGrid(tile);
+        return {
+          x: (col + 0.5) * tileSize,
+          y: boardSize - (row + 0.5) * tileSize
+        };
+      }
+
+      function getTileCenterWithOffset(tile, playerIdx) {
+        const base = tileToCenter(tile);
+        const occupants = state.players
+          .map((p, i) => ({ p, i }))
+          .filter(o => o.p.tile === tile);
+        if (occupants.length <= 1) return base;
+        const slot = occupants.findIndex(o => o.i === playerIdx);
+        const r = tileSize * 0.21;
+        const angles = occupants.length === 2
+          ? [-Math.PI * 0.75, Math.PI * 0.25]
+          : occupants.length === 3
+            ? [-Math.PI / 2, Math.PI / 6, (5 * Math.PI) / 6]
+            : [-Math.PI * 0.75, -Math.PI * 0.25, Math.PI * 0.75, Math.PI * 0.25];
+        const a = angles[slot >= 0 ? slot : 0];
+        return { x: base.x + Math.cos(a) * r, y: base.y + Math.sin(a) * r };
+      }
+
+      function getSnakeCurvePoints(snake) {
+        const p0 = tileToCenter(snake.from);
+        const p3 = tileToCenter(snake.to);
+        const dx = p3.x - p0.x;
+        const dy = p3.y - p0.y;
+        const len = Math.hypot(dx, dy) || 1;
+        // Perpendicular unit vector for graceful S-wave
+        const nx = -dy / len;
+        const ny = dx / len;
+        const amp = Math.min(tileSize * 0.95, len * 0.28);
+        const dir = (snake.from % 2 === 0) ? 1 : -1;
+
+        const p1 = {
+          x: p0.x + dx * 0.33 + nx * amp * dir,
+          y: p0.y + dy * 0.33 + ny * amp * dir
+        };
+        const p2 = {
+          x: p0.x + dx * 0.67 - nx * amp * dir,
+          y: p0.y + dy * 0.67 - ny * amp * dir
+        };
+        return { p0, p1, p2, p3 };
+      }
+
+      function evalCubicBezier(p0, p1, p2, p3, t) {
+        const u = 1 - t;
+        const tt = t * t;
+        const uu = u * u;
+        const uuu = uu * u;
+        const ttt = tt * t;
+        return {
+          x: uuu * p0.x + 3 * uu * t * p1.x + 3 * u * tt * p2.x + ttt * p3.x,
+          y: uuu * p0.y + 3 * uu * t * p1.y + 3 * u * tt * p2.y + ttt * p3.y
+        };
+      }
+
+      function evalCubicDerivative(p0, p1, p2, p3, t) {
+        const u = 1 - t;
+        return {
+          x: 3 * u * u * (p1.x - p0.x) + 6 * u * t * (p2.x - p1.x) + 3 * t * t * (p3.x - p2.x),
+          y: 3 * u * u * (p1.y - p0.y) + 6 * u * t * (p2.y - p1.y) + 3 * t * t * (p3.y - p2.y)
+        };
+      }
+
+      function makeInitials(name, fallbackIdx) {
+        const clean = (name || '').trim();
+        if (!clean) return 'P' + (fallbackIdx + 1);
+        if (clean.length <= 3) return clean.toUpperCase();
+        const parts = clean.split(/\s+/).filter(Boolean);
+        if (parts.length >= 2) {
+          return (parts[0][0] + parts[1][0]).toUpperCase();
+        }
+        return clean.slice(0, 2).toUpperCase();
+      }
+
+      // ============================================================
+      // 6. SETUP MODAL LOGIC (UNIQUE COLORS + INITIALS/SHORT NAME)
+      // ============================================================
+      function renderSetupModal() {
+        dom.countSelector.querySelectorAll('.count-btn').forEach(btn => {
+          btn.classList.toggle('selected', Number(btn.dataset.count) === state.playerCount);
+        });
+
+        // Ensure active players have strictly unique colors
+        const used = new Set();
+        for (let i = 0; i < state.playerCount; i++) {
+          if (used.has(state.setupDraft[i].colorIdx)) {
+            const avail = COLOR_PALETTE.findIndex((_, cIdx) => !used.has(cIdx));
+            state.setupDraft[i].colorIdx = avail >= 0 ? avail : i;
+          }
+          used.add(state.setupDraft[i].colorIdx);
+        }
+
+        dom.setupPlayersList.innerHTML = '';
+        for (let i = 0; i < state.playerCount; i++) {
+          const draft = state.setupDraft[i];
+          const color = COLOR_PALETTE[draft.colorIdx];
+          const initials = makeInitials(draft.name, i);
+
+          const row = document.createElement('div');
+          row.className = 'setup-row';
+
+          // Token preview
+          const preview = document.createElement('div');
+          preview.className = 'setup-preview';
+          preview.style.background = `radial-gradient(circle at 30% 30%, ${color.light}, ${color.hex} 58%, ${color.dark})`;
+          preview.textContent = initials;
+
+          // Name / Initials input
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.maxLength = 12;
+          input.className = 'setup-name-input';
+          input.value = draft.name;
+          input.placeholder = `Player ${i + 1} / Initials`;
+          input.setAttribute('aria-label', `Player ${i + 1} name or initials`);
+          input.addEventListener('input', e => {
+            draft.name = e.target.value;
+            preview.textContent = makeInitials(draft.name, i);
+          });
+
+          // 4 Unique Color Swatches (clicking a taken color swaps smoothly!)
+          const swatches = document.createElement('div');
+          swatches.className = 'swatch-group';
+          COLOR_PALETTE.forEach((c, cIdx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'swatch-btn';
+            btn.style.background = c.hex;
+            btn.title = c.name;
+            const ownerIdx = state.setupDraft.slice(0, state.playerCount).findIndex(d => d.colorIdx === cIdx);
+            if (ownerIdx === i) {
+              btn.classList.add('picked');
+            } else if (ownerIdx !== -1) {
+              btn.classList.add('taken');
+              btn.setAttribute('data-owner', 'P' + (ownerIdx + 1));
+              btn.title = `${c.name} (Click to swap with P${ownerIdx + 1})`;
+            }
+            btn.addEventListener('click', () => {
+              sound.click();
+              if (ownerIdx === i) return;
+              if (ownerIdx !== -1) {
+                state.setupDraft[ownerIdx].colorIdx = draft.colorIdx;
+              }
+              draft.colorIdx = cIdx;
+              renderSetupModal();
+            });
+            swatches.appendChild(btn);
+          });
+
+          row.appendChild(preview);
+          row.appendChild(input);
+          row.appendChild(swatches);
+
+          // Optional Human/Bot toggle for slots 2–4
+          if (i > 0) {
+            const botBtn = document.createElement('button');
+            botBtn.type = 'button';
+            botBtn.className = 'bot-toggle' + (draft.isBot ? ' is-bot' : '');
+            botBtn.textContent = draft.isBot ? '🤖 Bot' : '👤 Human';
+            botBtn.addEventListener('click', () => {
+              sound.click();
+              draft.isBot = !draft.isBot;
+              renderSetupModal();
+            });
+            row.appendChild(botBtn);
+          }
+
+          dom.setupPlayersList.appendChild(row);
+        }
+      }
+
+      function startGameFromSetup() {
+        sound.ensure();
+        sound.click();
+        clearTimeout(state.botTimer);
+        state.bounceBack = dom.bounceBackToggle.checked;
+        dom.ruleStatusText.textContent = state.bounceBack ? 'Bounce Back on 100' : 'Exact 100 to Win';
+
+        state.players = [];
+        state.tokenVisuals = [];
+        for (let i = 0; i < state.playerCount; i++) {
+          const d = state.setupDraft[i];
+          const cleanName = (d.name || '').trim() || `Player ${i + 1}`;
+          const color = COLOR_PALETTE[d.colorIdx];
+          state.players.push({
+            id: i,
+            name: cleanName,
+            initials: makeInitials(cleanName, i),
+            color,
+            isBot: i > 0 ? d.isBot : false,
+            tile: 0,
+            rolls: 0,
+            ladders: 0,
+            snakes: 0,
+            sixes: 0
+          });
+        }
+
+        state.players.forEach((p, idx) => {
+          const pt = getTileCenterWithOffset(0, idx);
+          state.tokenVisuals.push({
+            x: pt.x,
+            y: pt.y,
+            scale: 1,
+            hopHeight: 0,
+            animating: false,
+            pose: 'idle',
+            phase: 0,
+            dir: 1
+          });
+        });
+
+        state.activeIdx = 0;
+        state.turnNumber = 1;
+        state.consecutiveSixes = 0;
+        state.isAnimating = false;
+        state.gameOver = false;
+        state.highlightTile = null;
+        state.particles = [];
+        state.confetti = [];
+        state.floatingLabels = [];
+        dom.feedList.innerHTML = '';
+
+        dom.setupModal.classList.remove('open');
+        dom.victoryModal.classList.remove('open');
+        hideActionGraphic();
+
+        const first = state.players[0];
+        addFeed(`🎲 Game started with ${state.players.length} players! ${first.name} rolls first.`);
+        setTicker(`🎲 ${first.name}'s turn! Tap the dice or press Roll.`);
+        syncUI();
+        scheduleBotIfNeeded();
+      }
+
+      // ============================================================
+      // 7. UI SYNC & FEED HELPERS
+      // ============================================================
+      function syncUI() {
+        if (!state.players.length) return;
+        const active = state.players[state.activeIdx];
+
+        document.documentElement.style.setProperty('--accent', active.color.hex);
+        document.documentElement.style.setProperty('--accent-glow', active.color.glow);
+
+        dom.turnCountLabel.textContent = `Turn ${state.turnNumber}`;
+        dom.turnEyebrow.textContent = active.isBot ? 'Bot Turn' : 'Current Turn';
+        dom.activePlayerLabel.textContent = active.name;
+        dom.turnDot.style.background = active.color.hex;
+        dom.turnDot.style.boxShadow = `0 0 12px ${active.color.hex}`;
+
+        const canRoll = !state.isAnimating && !state.gameOver && !active.isBot;
+        dom.rollBtn.disabled = !canRoll;
+        dom.rollBtn.textContent = state.isAnimating
+          ? 'MOVING...'
+          : active.isBot
+            ? 'BOT ROLLING...'
+            : `ROLL (${active.initials})`;
+
+        // Render player cards
+        dom.playerList.innerHTML = '';
+        state.players.forEach((p, idx) => {
+          const card = document.createElement('div');
+          card.className = 'player-card' + (idx === state.activeIdx && !state.gameOver ? ' active' : '');
+          card.style.setProperty('--player-color', p.color.hex);
+
+          const badge = document.createElement('div');
+          badge.className = 'player-token-badge';
+          badge.style.background = `radial-gradient(circle at 30% 30%, ${p.color.light}, ${p.color.hex} 58%, ${p.color.dark})`;
+          badge.textContent = p.initials;
+
+          const meta = document.createElement('div');
+          meta.className = 'player-meta';
+          meta.innerHTML = `
+            <div class="player-name-row">
+              <span>${escapeHtml(p.name)}</span>
+              ${p.isBot ? '<span class="bot-tag">BOT</span>' : ''}
+            </div>
+            <div class="player-sub">
+              <span>🪜 ${p.ladders}</span>
+              <span>🐍 ${p.snakes}</span>
+            </div>
+            <div class="progress-bar-track">
+              <div class="progress-bar-fill" style="width:${p.tile}%; background:${p.color.hex};"></div>
+            </div>
+          `;
+
+          const tileNum = document.createElement('div');
+          tileNum.className = 'player-tile-num';
+          tileNum.textContent = p.tile === 0 ? '—' : p.tile;
+
+          card.appendChild(badge);
+          card.appendChild(meta);
+          card.appendChild(tileNum);
+          dom.playerList.appendChild(card);
+        });
+      }
+
+      function setTicker(msg) {
+        dom.liveTicker.textContent = msg;
+      }
+
+      function addFeed(msg, type = '') {
+        const item = document.createElement('div');
+        item.className = 'feed-item' + (type ? ' ' + type : '');
+        item.textContent = msg;
+        dom.feedList.prepend(item);
+        while (dom.feedList.children.length > 24) {
+          dom.feedList.removeChild(dom.feedList.lastChild);
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, ch => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+      }
+
+      // ============================================================
+      // 8. ANIMATED ACTION GRAPHIC OVERLAY (LADDER & SNAKE SVG)
+      // ============================================================
+      function showLadderGraphic(player, fromTile, toTile) {
+        clearTimeout(state.actionOverlayTimer);
+        dom.actionCard.className = 'action-graphic-card ladder-theme';
+        dom.actionBadge.textContent = '🪜 Ladder Boost!';
+        dom.actionTitle.textContent = `${player.name} Rides Up!`;
+        dom.actionSub.textContent = `Tile ${fromTile} → Tile ${toTile} (+${toTile - fromTile} spaces)`;
+
+        dom.actionSvgWrap.innerHTML = `
+          <svg viewBox="0 0 220 128" width="220" height="128" aria-hidden="true">
+            <defs>
+              <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#fde047" stop-opacity="0.45"/>
+                <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="woodRail" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#f59e0b"/>
+                <stop offset="50%" stop-color="#fef08a"/>
+                <stop offset="100%" stop-color="#b45309"/>
+              </linearGradient>
+            </defs>
+            <circle cx="110" cy="64" r="60" fill="url(#sunGlow)"/>
+            <!-- Upward speed lines -->
+            <g stroke="#fde047" stroke-width="2" stroke-linecap="round" opacity="0.55">
+              <line x1="48" y1="96" x2="48" y2="38"/>
+              <line x1="62" y1="108" x2="62" y2="54"/>
+              <line x1="158" y1="108" x2="158" y2="54"/>
+              <line x1="172" y1="96" x2="172" y2="38"/>
+            </g>
+            <!-- Bamboo / Gold Ladder -->
+            <g transform="rotate(8 110 64)">
+              <rect x="86" y="10" width="8" height="108" rx="4" fill="url(#woodRail)"/>
+              <rect x="126" y="10" width="8" height="108" rx="4" fill="url(#woodRail)"/>
+              <rect x="90" y="24" width="40" height="6" rx="3" fill="#fde68a"/>
+              <rect x="90" y="44" width="40" height="6" rx="3" fill="#fde68a"/>
+              <rect x="90" y="64" width="40" height="6" rx="3" fill="#fde68a"/>
+              <rect x="90" y="84" width="40" height="6" rx="3" fill="#fde68a"/>
+              <rect x="90" y="104" width="40" height="6" rx="3" fill="#fde68a"/>
+            </g>
+            <!-- Animated Climbing Stick Man -->
+            <g class="svg-climb-token">
+              <line x1="110" y1="62" x2="110" y2="82" stroke="${player.color.hex}" stroke-width="5" stroke-linecap="round"/>
+              <line x1="110" y1="67" x2="94" y2="54" stroke="${player.color.hex}" stroke-width="4" stroke-linecap="round"/>
+              <line x1="110" y1="67" x2="126" y2="56" stroke="${player.color.hex}" stroke-width="4" stroke-linecap="round"/>
+              <line x1="110" y1="82" x2="97" y2="96" stroke="${player.color.hex}" stroke-width="4" stroke-linecap="round"/>
+              <line x1="110" y1="82" x2="123" y2="92" stroke="${player.color.hex}" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="110" cy="50" r="13" fill="${player.color.hex}" stroke="#fff" stroke-width="2.5"/>
+              <text x="110" y="54" text-anchor="middle" fill="#fff" font-size="10" font-weight="800" font-family="sans-serif">${escapeHtml(player.initials)}</text>
+            </g>
+            <!-- Sparkles -->
+            <g fill="#fef08a">
+              <path class="svg-sparkle" d="M40 34 l3 7 7 3 -7 3 -3 7 -3-7 -7-3 7-3z"/>
+              <path class="svg-sparkle" style="animation-delay:0.3s" d="M180 28 l3 7 7 3 -7 3 -3 7 -3-7 -7-3 7-3z"/>
+              <path class="svg-sparkle" style="animation-delay:0.6s" d="M168 86 l2 5 5 2 -5 2 -2 5 -2-5 -5-2 5-2z"/>
+            </g>
+          </svg>
+        `;
+        dom.actionOverlay.classList.add('active');
+      }
+
+      function showSnakeGraphic(player, snake) {
+        clearTimeout(state.actionOverlayTimer);
+        dom.actionCard.className = 'action-graphic-card snake-theme';
+        dom.actionBadge.textContent = `🐍 ${snake.name}!`;
+        dom.actionTitle.textContent = `${player.name} Slides Down!`;
+        dom.actionSub.textContent = `Tile ${snake.from} → Tile ${snake.to} (-${snake.from - snake.to} spaces)`;
+
+        dom.actionSvgWrap.innerHTML = `
+          <svg viewBox="0 0 220 128" width="220" height="128" aria-hidden="true">
+            <!-- Coiled Slide Snake -->
+            <path d="M 54 24 C 155 18, 55 58, 152 68 C 195 74, 150 112, 178 112"
+                  fill="none" stroke="${snake.dark}" stroke-width="22" stroke-linecap="round"/>
+            <path d="M 54 24 C 155 18, 55 58, 152 68 C 195 74, 150 112, 178 112"
+                  fill="none" stroke="${snake.body}" stroke-width="15" stroke-linecap="round"/>
+            <path d="M 54 24 C 155 18, 55 58, 152 68 C 195 74, 150 112, 178 112"
+                  fill="none" stroke="${snake.belly}" stroke-width="4" stroke-dasharray="7 10" stroke-linecap="round" opacity="0.85"/>
+            <!-- Viper Snake Head -->
+            <g transform="translate(48, 24)">
+              <polygon points="-20,1 -6,-13 12,-9 15,0 12,9 -6,13" fill="${snake.body}" stroke="${snake.dark}" stroke-width="2" stroke-linejoin="round"/>
+              <ellipse cx="-2" cy="-5" rx="4" ry="2.8" fill="#fef08a" stroke="${snake.dark}" stroke-width="1"/>
+              <ellipse cx="-2" cy="-5" rx="1.1" ry="2.4" fill="#111"/>
+              <ellipse cx="-2" cy="5" rx="4" ry="2.8" fill="#fef08a" stroke="${snake.dark}" stroke-width="1"/>
+              <ellipse cx="-2" cy="5" rx="1.1" ry="2.4" fill="#111"/>
+              <!-- Forked tongue -->
+              <path d="M -19 0 L -32 0 M -27 0 L -33 -4 M -27 0 L -33 4" stroke="#fb7185" stroke-width="2" stroke-linecap="round" fill="none"/>
+            </g>
+            <!-- Animated Sliding Stick Man -->
+            <g class="svg-slide-token">
+              <line x1="110" y1="60" x2="110" y2="78" stroke="${player.color.hex}" stroke-width="4.5" stroke-linecap="round"/>
+              <line x1="110" y1="65" x2="96" y2="52" stroke="${player.color.hex}" stroke-width="3.8" stroke-linecap="round"/>
+              <line x1="110" y1="65" x2="124" y2="52" stroke="${player.color.hex}" stroke-width="3.8" stroke-linecap="round"/>
+              <line x1="110" y1="78" x2="99" y2="91" stroke="${player.color.hex}" stroke-width="3.8" stroke-linecap="round"/>
+              <line x1="110" y1="78" x2="121" y2="91" stroke="${player.color.hex}" stroke-width="3.8" stroke-linecap="round"/>
+              <circle cx="110" cy="49" r="12" fill="${player.color.hex}" stroke="#fff" stroke-width="2.5"/>
+              <text x="110" y="53" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="800" font-family="sans-serif">${escapeHtml(player.initials)}</text>
+            </g>
+            <!-- Dizzy Stars -->
+            <text x="172" y="34" font-size="18" class="svg-sparkle">💫</text>
+            <text x="36" y="96" font-size="16" class="svg-sparkle" style="animation-delay:0.4s">💨</text>
+          </svg>
+        `;
+        dom.actionOverlay.classList.add('active');
+      }
+
+      function hideActionGraphic() {
+        dom.actionOverlay.classList.remove('active');
+      }
+
+      // ============================================================
+      // 9. CORE GAMEPLAY: DICE ROLL, HOPPING, CLIMBING, SLIDING
+      // ============================================================
+      function sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+      }
+
+      function animateValue(duration, onUpdate) {
+        return new Promise(resolve => {
+          const start = performance.now();
+          function step(now) {
+            const t = Math.min(1, (now - start) / duration);
+            onUpdate(t);
+            if (t < 1) {
+              requestAnimationFrame(step);
+            } else {
+              resolve();
+            }
+          }
+          requestAnimationFrame(step);
+        });
+      }
+
+      async function handleRoll() {
+        if (state.isAnimating || state.gameOver || !state.players.length) return;
+        sound.ensure();
+        clearTimeout(state.botTimer);
+
+        state.isAnimating = true;
+        const player = state.players[state.activeIdx];
+        const visual = state.tokenVisuals[state.activeIdx];
+        syncUI();
+
+        // 1. Roll the 3D Dice
+        const roll = Math.floor(Math.random() * 6) + 1;
+        state.lastRoll = roll;
+        player.rolls += 1;
+        if (roll === 6) player.sixes += 1;
+
+        sound.diceRoll();
+        state.diceSpinCount += 1;
+        const targetRot = DICE_ROTATIONS[roll];
+        const spinX = 360 * (2 + (state.diceSpinCount % 2)) + targetRot.x;
+        const spinY = 360 * (2 + ((state.diceSpinCount + 1) % 2)) + targetRot.y;
+        dom.diceCube.style.transform = `rotateX(${spinX}deg) rotateY(${spinY}deg)`;
+
+        setTicker(`🎲 ${player.name} is rolling...`);
+        await sleep(760);
+
+        setTicker(`🎲 ${player.name} rolled a ${roll}!`);
+
+        // 2. Compute step-by-step path
+        const startTile = player.tile;
+        const steps = [];
+
+        if (startTile + roll <= 100) {
+          for (let s = startTile + 1; s <= startTile + roll; s++) {
+            steps.push(s);
+          }
+        } else if (state.bounceBack) {
+          for (let s = startTile + 1; s <= 100; s++) steps.push(s);
+          const overshoot = startTile + roll - 100;
+          for (let s = 99; s >= 100 - overshoot; s--) steps.push(s);
+        } else {
+          // Exact 100 rule: cannot move past 100
+          sound.overshoot();
+          const needed = 100 - startTile;
+          setTicker(`🚧 ${player.name} needs an exact ${needed} to win!`);
+          addFeed(`🚧 ${player.name} rolled ${roll} on tile ${startTile} (needs exact ${needed}).`);
+          await sleep(850);
+          finishTurn(roll, false);
+          return;
+        }
+
+        // 3. Move Box-by-Box: Jump (1-2), Walk (3-4), Run (5-6)
+        const moveMode = roll <= 2 ? 'jump' : roll <= 4 ? 'walk' : 'run';
+        const stepDuration = moveMode === 'jump' ? 300 : moveMode === 'walk' ? 225 : 145;
+        const stepPause = moveMode === 'jump' ? 65 : moveMode === 'walk' ? 30 : 8;
+        const modeVerb = moveMode === 'jump' ? 'jumps' : moveMode === 'walk' ? 'walks' : 'sprints';
+        setTicker(`🎲 ${player.name} rolled ${roll} and ${modeVerb} forward!`);
+
+        visual.animating = true;
+        visual.pose = moveMode;
+        for (let i = 0; i < steps.length; i++) {
+          const nextTile = steps[i];
+          const fromPt = { x: visual.x, y: visual.y };
+          const toPt = tileToCenter(nextTile);
+          visual.dir = toPt.x >= fromPt.x ? 1 : -1;
+          state.highlightTile = nextTile;
+          state.highlightColor = player.color.hex;
+          sound.hop(i);
+
+          await animateValue(stepDuration, t => {
+            const ease = moveMode === 'run'
+              ? t
+              : (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+            visual.x = fromPt.x + (toPt.x - fromPt.x) * ease;
+            visual.y = fromPt.y + (toPt.y - fromPt.y) * ease;
+            visual.phase = (i + t) * Math.PI * (moveMode === 'run' ? 2.2 : 1.4);
+
+            if (moveMode === 'jump') {
+              visual.hopHeight = Math.sin(t * Math.PI) * (tileSize * 0.56);
+              visual.scale = 1 + Math.sin(t * Math.PI) * 0.14;
+            } else if (moveMode === 'walk') {
+              visual.hopHeight = Math.abs(Math.sin(t * Math.PI * 2)) * (tileSize * 0.12);
+              visual.scale = 1;
+            } else {
+              visual.hopHeight = Math.abs(Math.sin(t * Math.PI * 2)) * (tileSize * 0.16);
+              visual.scale = 1.04;
+              if (Math.random() < 0.45) {
+                spawnParticles(visual.x - visual.dir * 8, visual.y + 4, 'rgba(255,255,255,0.65)', 1, 1.1);
+              }
+            }
+          });
+
+          visual.hopHeight = 0;
+          visual.scale = 1;
+          player.tile = nextTile;
+          spawnParticles(toPt.x, toPt.y, player.color.light, moveMode === 'run' ? 6 : 4, 1.4);
+          syncUI();
+          if (stepPause > 0) await sleep(stepPause);
+        }
+
+        // 4. Check for Ladder or Snake!
+        let specialEvent = false;
+        const ladder = LADDER_MAP[player.tile];
+        const snake = SNAKE_MAP[player.tile];
+
+        if (ladder) {
+          specialEvent = true;
+          player.ladders += 1;
+          visual.pose = 'climb';
+          sound.ladderClimb();
+          showLadderGraphic(player, ladder.from, ladder.to);
+          launchReaction(['🪜', '🔥', '👏', '✨']);
+          setTicker(`🪜 ${player.name} climbs the ladder from ${ladder.from} to ${ladder.to}!`);
+          addFeed(`🪜 ${player.name} climbed a ladder: ${ladder.from} → ${ladder.to} (+${ladder.to - ladder.from})!`, 'ladder');
+          spawnFloatingLabel(tileToCenter(ladder.from), `+${ladder.to - ladder.from}!`, '#fde047');
+
+          const pStart = tileToCenter(ladder.from);
+          const pEnd = tileToCenter(ladder.to);
+          await sleep(220);
+
+          await animateValue(1280, t => {
+            const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+            const wiggle = Math.sin(t * Math.PI * 10) * 3.5;
+            visual.x = pStart.x + (pEnd.x - pStart.x) * ease + wiggle;
+            visual.y = pStart.y + (pEnd.y - pStart.y) * ease;
+            visual.phase = t * Math.PI * 12;
+            visual.scale = 1.12;
+            if (Math.random() < 0.45) {
+              spawnParticles(visual.x, visual.y, '#fde047', 1, 1.8);
+            }
+          });
+
+          player.tile = ladder.to;
+          visual.scale = 1;
+          spawnParticles(pEnd.x, pEnd.y, '#fde047', 18, 3.2);
+          syncUI();
+          await sleep(420);
+          hideActionGraphic();
+        } else if (snake) {
+          specialEvent = true;
+          player.snakes += 1;
+          visual.pose = 'slide';
+          sound.snakeSlide();
+          showSnakeGraphic(player, snake);
+          launchReaction(['😱', '🐍', '😂', '💫']);
+          setTicker(`🐍 Oh no! ${snake.name} sends ${player.name} sliding ${snake.from} → ${snake.to}!`);
+          addFeed(`🐍 ${player.name} slid down ${snake.name}: ${snake.from} → ${snake.to} (-${snake.from - snake.to})!`, 'snake');
+          spawnFloatingLabel(tileToCenter(snake.from), `-${snake.from - snake.to}!`, '#f87171');
+
+          const { p0, p1, p2, p3 } = getSnakeCurvePoints(snake);
+          await sleep(240);
+
+          await animateValue(1320, t => {
+            const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+            const pt = evalCubicBezier(p0, p1, p2, p3, ease);
+            visual.x = pt.x;
+            visual.y = pt.y;
+            visual.phase = t * Math.PI * 10;
+            visual.scale = 1.06 + Math.sin(t * Math.PI * 6) * 0.06;
+            if (Math.random() < 0.4) {
+              spawnParticles(visual.x, visual.y, snake.belly, 1, 1.5);
+            }
+          });
+
+          player.tile = snake.to;
+          visual.scale = 1;
+          spawnParticles(p3.x, p3.y, '#fca5a5', 14, 2.5);
+          syncUI();
+          await sleep(420);
+          hideActionGraphic();
+        } else {
+          addFeed(`🎲 ${player.name} rolled ${roll} (${moveMode}) → moved to tile ${player.tile}.`);
+          const nearbySnake = SNAKES.find(s => player.tile > 0 && s.from - player.tile >= 1 && s.from - player.tile <= 3);
+          if (nearbySnake) {
+            sound.hiss();
+            spawnFloatingLabel(tileToCenter(nearbySnake.from), '⚠️ HISS!', '#f87171');
+            setTicker(`🐍 ${nearbySnake.name} is hissing at ${player.name}—watch out!`);
+          }
+        }
+
+        // Settle all tokens cleanly into shared-tile offsets
+        visual.animating = false;
+        visual.pose = 'idle';
+        state.highlightTile = null;
+        await settleAllTokens();
+
+        // 5. Check Victory!
+        if (player.tile === 100) {
+          triggerVictory(player);
+          return;
+        }
+
+        finishTurn(roll, specialEvent);
+      }
+
+      async function settleAllTokens() {
+        const starts = state.tokenVisuals.map(v => ({ x: v.x, y: v.y }));
+        const targets = state.players.map((p, idx) => getTileCenterWithOffset(p.tile, idx));
+        await animateValue(180, t => {
+          state.tokenVisuals.forEach((v, idx) => {
+            v.x = starts[idx].x + (targets[idx].x - starts[idx].x) * t;
+            v.y = starts[idx].y + (targets[idx].y - starts[idx].y) * t;
+          });
+        });
+      }
+
+      function finishTurn(roll) {
+        const player = state.players[state.activeIdx];
+        if (roll === 6 && state.consecutiveSixes < 2) {
+          state.consecutiveSixes += 1;
+          sound.bonusSix();
+          setTicker(`⭐ Lucky 6! ${player.name} gets a bonus roll!`);
+          addFeed(`⭐ ${player.name} rolled a 6 — Bonus turn!`, 'bonus');
+          spawnFloatingLabel(tileToCenter(player.tile), 'BONUS ROLL!', '#fde047');
+        } else {
+          state.consecutiveSixes = 0;
+          state.activeIdx = (state.activeIdx + 1) % state.players.length;
+          if (state.activeIdx === 0) state.turnNumber += 1;
+          const next = state.players[state.activeIdx];
+          setTicker(`🎲 ${next.name}'s turn! Roll the dice.`);
+        }
+
+        state.isAnimating = false;
+        syncUI();
+        scheduleBotIfNeeded();
+      }
+
+      function scheduleBotIfNeeded() {
+        clearTimeout(state.botTimer);
+        if (state.gameOver || !state.players.length) return;
+        const active = state.players[state.activeIdx];
+        if (active.isBot && !state.isAnimating) {
+          state.botTimer = setTimeout(() => {
+            handleRoll();
+          }, 820);
+        }
+      }
+
+      function triggerVictory(winner) {
+        state.gameOver = true;
+        state.isAnimating = false;
+        sound.victory();
+        setTicker(`👑 ${winner.name} reached Tile 100 and won the game!`);
+        addFeed(`👑 ${winner.name} WINS THE ROYAL CROWN!`, 'bonus');
+        syncUI();
+
+        // Launch board confetti
+        for (let i = 0; i < 110; i++) {
+          state.confetti.push({
+            x: boardSize * (0.1 + Math.random() * 0.8),
+            y: -20 - Math.random() * 140,
+            vx: (Math.random() - 0.5) * 3.8,
+            vy: 2.2 + Math.random() * 3.6,
+            size: 5 + Math.random() * 6,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.22,
+            color: COLOR_PALETTE[i % 4].hex
+          });
+        }
+
+        // Compute fun group awards
+        const ladderChamp = [...state.players].sort((a, b) => b.ladders - a.ladders)[0];
+        const snakeMagnet = [...state.players].sort((a, b) => b.snakes - a.snakes)[0];
+
+        dom.victoryTitle.textContent = `${winner.name} Wins!`;
+        dom.victorySub.textContent = `Claimed the crown in ${winner.rolls} rolls!`;
+        dom.victoryStats.innerHTML = `
+          <div class="stat-box">
+            <div class="stat-val">${winner.rolls}</div>
+            <div class="stat-lbl">Winner's Rolls</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val">${winner.sixes}</div>
+            <div class="stat-lbl">Lucky Sixes</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val">${escapeHtml(ladderChamp.name)} (${ladderChamp.ladders})</div>
+            <div class="stat-lbl">🪜 Ladder Star</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val">${escapeHtml(snakeMagnet.name)} (${snakeMagnet.snakes})</div>
+            <div class="stat-lbl">🐍 Snake Magnet</div>
+          </div>
+        `;
+
+        setTimeout(() => {
+          dom.victoryModal.classList.add('open');
+        }, 650);
+      }
+
+      // ============================================================
+      // 10. PARTICLES, FIREFLIES & REACTIONS
+      // ============================================================
+      function initFireflies() {
+        state.fireflies = [];
+        for (let i = 0; i < 16; i++) {
+          state.fireflies.push({
+            x: Math.random() * 600,
+            y: Math.random() * 600,
+            r: 1.4 + Math.random() * 2,
+            phase: Math.random() * Math.PI * 2,
+            vx: (Math.random() - 0.5) * 0.25,
+            vy: -0.1 - Math.random() * 0.25
+          });
+        }
+      }
+
+      function spawnParticles(x, y, color, count = 8, speed = 2) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const mag = (0.4 + Math.random() * 0.9) * speed;
+          state.particles.push({
+            x, y,
+            vx: Math.cos(angle) * mag,
+            vy: Math.sin(angle) * mag,
+            life: 1,
+            decay: 0.024 + Math.random() * 0.02,
+            size: 2.5 + Math.random() * 3.5,
+            color
+          });
+        }
+      }
+
+      function spawnFloatingLabel(pt, text, color) {
+        state.floatingLabels.push({
+          x: pt.x,
+          y: pt.y - tileSize * 0.25,
+          text,
+          color,
+          life: 1
+        });
+      }
+
+      function launchReaction(emojis) {
+        const list = Array.isArray(emojis) ? emojis : [emojis];
+        const count = 7;
+        for (let i = 0; i < count; i++) {
+          const el = document.createElement('span');
+          el.className = 'floating-emoji';
+          el.textContent = list[i % list.length];
+          el.style.left = (10 + Math.random() * 78) + '%';
+          el.style.animationDelay = (i * 0.09) + 's';
+          dom.reactionStage.appendChild(el);
+          setTimeout(() => el.remove(), 2200);
+        }
+      }
+
+      // ============================================================
+      // 11. STUNNING CANVAS RENDERER
+      // ============================================================
+      function drawBoard(now) {
+        const ctx = dom.ctx;
+        ctx.clearRect(0, 0, boardSize, boardSize);
+
+        // 1. Draw 10x10 Tiles
+        for (let n = 1; n <= 100; n++) {
+          const { row, col } = tileToGrid(n);
+          const x = col * tileSize;
+          const y = boardSize - (row + 1) * tileSize;
+
+          // Rich alternating botanical/parchment tile colors
+          let fill = TILE_PALETTE[(row * 3 + col) % TILE_PALETTE.length];
+          if (n === 1) fill = '#dcfce7';
+          if (n === 100) fill = '#fef3c7';
+
+          ctx.fillStyle = fill;
+          ctx.fillRect(x, y, tileSize, tileSize);
+
+          // Subtle inner bevel
+          ctx.strokeStyle = 'rgba(120, 82, 40, 0.18)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x + 0.5, y + 0.5, tileSize - 1, tileSize - 1);
+
+          // Highlight stepped tile during movement
+          if (state.highlightTile === n) {
+            ctx.fillStyle = state.highlightColor ? state.highlightColor + '38' : 'rgba(245, 200, 91, 0.35)';
+            ctx.fillRect(x + 1, y + 1, tileSize - 2, tileSize - 2);
+            ctx.strokeStyle = state.highlightColor || '#f59e0b';
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
+          }
+
+          // Special Tile 1 & Tile 100 accents
+          if (n === 100) {
+            const grad = ctx.createRadialGradient(
+              x + tileSize * 0.5, y + tileSize * 0.5, 2,
+              x + tileSize * 0.5, y + tileSize * 0.5, tileSize * 0.65
+            );
+            grad.addColorStop(0, 'rgba(250, 204, 21, 0.55)');
+            grad.addColorStop(1, 'rgba(250, 204, 21, 0.05)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(x, y, tileSize, tileSize);
+
+            ctx.font = `${Math.round(tileSize * 0.42)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('👑', x + tileSize * 0.5, y + tileSize * 0.58);
+          } else if (n === 1) {
+            ctx.font = `700 ${Math.max(8, Math.round(tileSize * 0.16))}px Inter, sans-serif`;
+            ctx.fillStyle = '#15803d';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText('START', x + tileSize * 0.5, y + tileSize - 4);
+          }
+
+          // Direction hint arrows at end of rows
+          if (n % 10 === 0 && n < 100) {
+            ctx.fillStyle = 'rgba(146, 64, 14, 0.25)';
+            ctx.font = `700 ${Math.round(tileSize * 0.24)}px sans-serif`;
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText('↑', x + tileSize - 4, y + tileSize - 3);
+          }
+
+          // Crisp tile number
+          ctx.font = `700 ${Math.max(9, Math.round(tileSize * 0.22))}px Inter, sans-serif`;
+          ctx.fillStyle = n === 100 ? '#92400e' : 'rgba(68, 44, 22, 0.62)';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.fillText(String(n), x + 4, y + 3);
+        }
+
+        // 2. Draw Bamboo & Gold Ladders
+        LADDERS.forEach(ladder => drawLadder(ctx, ladder));
+
+        // 3. Draw Illustrated Expressive Snakes
+        SNAKES.forEach((snake, idx) => drawSnake(ctx, snake, now, idx));
+
+        // 4. Draw Active Player Tile Pulse
+        if (state.players.length && !state.isAnimating && !state.gameOver) {
+          const active = state.players[state.activeIdx];
+          if (active.tile > 0) {
+            const c = tileToCenter(active.tile);
+            const pulse = 0.5 + 0.5 * Math.sin(now * 0.006);
+            ctx.save();
+            ctx.strokeStyle = active.color.hex;
+            ctx.globalAlpha = 0.35 + pulse * 0.45;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, tileSize * (0.34 + pulse * 0.08), 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // 5. Draw Player Tokens
+        state.players.forEach((player, idx) => {
+          const v = state.tokenVisuals[idx];
+          if (!v) return;
+          drawToken(ctx, player, v, idx === state.activeIdx && !state.gameOver);
+        });
+
+        // 6. Draw Particles, Fireflies, Floating Labels & Confetti
+        drawEffects(ctx, now);
+      }
+
+      function drawLadder(ctx, ladder) {
+        const p1 = tileToCenter(ladder.from);
+        const p2 = tileToCenter(ladder.to);
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy);
+        const angle = Math.atan2(dy, dx);
+        const halfWidth = Math.max(7, tileSize * 0.19);
+        const railThick = Math.max(3.2, tileSize * 0.085);
+        const rungSpacing = Math.max(14, tileSize * 0.36);
+        const rungCount = Math.max(3, Math.floor(len / rungSpacing));
+
+        ctx.save();
+        ctx.translate(p1.x, p1.y);
+        ctx.rotate(angle);
+
+        // Soft Drop Shadow
+        ctx.save();
+        ctx.translate(3, 5);
+        ctx.strokeStyle = 'rgba(28, 16, 6, 0.24)';
+        ctx.lineCap = 'round';
+        ctx.lineWidth = railThick;
+        ctx.beginPath();
+        ctx.moveTo(0, -halfWidth); ctx.lineTo(len, -halfWidth);
+        ctx.moveTo(0, halfWidth);  ctx.lineTo(len, halfWidth);
+        ctx.stroke();
+        ctx.restore();
+
+        // Rungs first
+        for (let i = 1; i < rungCount; i++) {
+          const rx = (i / rungCount) * len;
+          ctx.strokeStyle = '#92400e';
+          ctx.lineWidth = railThick * 0.88;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(rx, -halfWidth);
+          ctx.lineTo(rx, halfWidth);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#fde68a';
+          ctx.lineWidth = railThick * 0.42;
+          ctx.beginPath();
+          ctx.moveTo(rx - 0.6, -halfWidth + 1);
+          ctx.lineTo(rx - 0.6, halfWidth - 1);
+          ctx.stroke();
+        }
+
+        // Side Rails with warm bamboo highlight
+        [-halfWidth, halfWidth].forEach(ry => {
+          ctx.strokeStyle = '#78350f';
+          ctx.lineWidth = railThick + 1.4;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(0, ry);
+          ctx.lineTo(len, ry);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#d97706';
+          ctx.lineWidth = railThick * 0.82;
+          ctx.beginPath();
+          ctx.moveTo(0, ry);
+          ctx.lineTo(len, ry);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = railThick * 0.28;
+          ctx.beginPath();
+          ctx.moveTo(2, ry - 0.9);
+          ctx.lineTo(len - 2, ry - 0.9);
+          ctx.stroke();
+        });
+
+        // Golden rope lashings at rungs
+        ctx.fillStyle = '#fbbf24';
+        for (let i = 1; i < rungCount; i++) {
+          const rx = (i / rungCount) * len;
+          ctx.beginPath();
+          ctx.arc(rx, -halfWidth, railThick * 0.35, 0, Math.PI * 2);
+          ctx.arc(rx, halfWidth, railThick * 0.35, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function getSnakeThreat(snake, headPt) {
+        let maxLevel = 0;
+        let targetPt = null;
+        let minTileGap = 99;
+        state.players.forEach((p, idx) => {
+          const v = state.tokenVisuals[idx];
+          if (!v || p.tile <= 0) return;
+          const tileGap = snake.from - p.tile;
+          const dist = Math.hypot(v.x - headPt.x, v.y - headPt.y);
+          let lvl = 0;
+          if (tileGap === 0 || dist < tileSize * 0.85) {
+            lvl = 1.0;
+          } else if ((tileGap >= 1 && tileGap <= 3) || dist < tileSize * 1.75) {
+            lvl = 0.82;
+          } else if ((tileGap >= 4 && tileGap <= 6) || dist < tileSize * 2.5) {
+            lvl = 0.45;
+          }
+          if (lvl > maxLevel) {
+            maxLevel = lvl;
+            targetPt = { x: v.x, y: v.y };
+            minTileGap = tileGap;
+          }
+        });
+        return { level: maxLevel, targetPt, tileGap: minTileGap };
+      }
+
+      function drawSnake(ctx, snake, now, idx) {
+        const { p0, p1, p2, p3 } = getSnakeCurvePoints(snake);
+        const threat = getSnakeThreat(snake, p0);
+        const speedMult = threat.level > 0 ? (1 + threat.level * 2.4) : 1;
+        const samples = 44;
+        const pts = [];
+        for (let i = 0; i <= samples; i++) {
+          const t = i / samples;
+          const pt = evalCubicBezier(p0, p1, p2, p3, t);
+          const d = evalCubicDerivative(p0, p1, p2, p3, t);
+          const dLen = Math.hypot(d.x, d.y) || 1;
+          const nx = -d.y / dLen;
+          const ny = d.x / dLen;
+          const wave = Math.sin(t * Math.PI * 3.5 + idx) * Math.sin(t * Math.PI) * (tileSize * 0.16);
+          const breath = Math.sin(now * 0.003 * speedMult + idx * 1.4 + t * 6) * Math.sin(t * Math.PI) * (1.4 + threat.level * 2.2);
+          pts.push({
+            x: pt.x + nx * (wave + breath),
+            y: pt.y + ny * (wave + breath),
+            t
+          });
+        }
+
+        // Pulsing danger aura on snake's head tile when a player is nearby
+        if (threat.level > 0) {
+          const pulse = 0.5 + 0.5 * Math.sin(now * 0.012 + idx);
+          ctx.save();
+          const aura = ctx.createRadialGradient(p0.x, p0.y, 2, p0.x, p0.y, tileSize * (0.55 + threat.level * 0.25));
+          aura.addColorStop(0, `rgba(239, 68, 68, ${(0.28 + pulse * 0.28) * threat.level})`);
+          aura.addColorStop(1, 'rgba(239, 68, 68, 0)');
+          ctx.fillStyle = aura;
+          ctx.beginPath();
+          ctx.arc(p0.x, p0.y, tileSize * 0.85, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        const maxRadius = Math.max(5.5, tileSize * 0.155);
+
+        // 1. Ground shadow
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(18, 10, 6, 0.24)';
+        ctx.lineWidth = maxRadius * 1.75;
+        ctx.beginPath();
+        pts.forEach((pt, i) => {
+          if (i === 0) ctx.moveTo(pt.x + 3, pt.y + 5);
+          else ctx.lineTo(pt.x + 3, pt.y + 5);
+        });
+        ctx.stroke();
+        ctx.restore();
+
+        // 2. Tapered serpent body with narrow neck & pointed tail
+        for (let i = samples; i >= 1; i--) {
+          const a = pts[i];
+          const b = pts[i - 1];
+          // Narrower right behind the head (t < 0.08), thickest at mid-upper body, sharp taper at tail
+          const neckFactor = a.t < 0.08 ? (0.72 + (a.t / 0.08) * 0.28) : 1;
+          const tailTaper = 1 - Math.pow(a.t, 1.45) * 0.88;
+          const w = Math.max(1.8, maxRadius * 2 * neckFactor * tailTaper);
+
+          ctx.strokeStyle = snake.dark;
+          ctx.lineWidth = w + 2.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+
+          ctx.strokeStyle = snake.body;
+          ctx.lineWidth = w;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+
+          // Belly edge & diamond dorsal scale markings
+          if (i % 3 === 0 && i > 2 && i < samples - 3) {
+            const ang = Math.atan2(b.y - a.y, b.x - a.x);
+            ctx.save();
+            ctx.translate(a.x, a.y);
+            ctx.rotate(ang);
+            const dw = w * 0.36;
+            const dh = w * 0.26;
+            ctx.fillStyle = snake.belly;
+            ctx.beginPath();
+            ctx.moveTo(dw, 0);
+            ctx.lineTo(0, dh);
+            ctx.lineTo(-dw, 0);
+            ctx.lineTo(0, -dh);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = snake.dark;
+            ctx.beginPath();
+            ctx.arc(0, 0, Math.max(1, dw * 0.28), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        // 3. Scary Viper / Cobra Head at p0 — tracks & lunges toward nearby players!
+        let headAngle = Math.atan2(pts[0].y - pts[2].y, pts[0].x - pts[2].x);
+        let lungeOffset = 0;
+        let jawOpen = 0;
+
+        if (threat.level > 0 && threat.targetPt) {
+          const aimAngle = Math.atan2(threat.targetPt.y - pts[0].y, threat.targetPt.x - pts[0].x);
+          headAngle = aimAngle + Math.sin(now * 0.015 + idx) * 0.12;
+          const strikeWave = Math.max(0, Math.sin(now * 0.011 + idx * 1.7));
+          lungeOffset = strikeWave * tileSize * 0.16 * threat.level;
+          jawOpen = (0.35 + strikeWave * 0.65) * threat.level;
+        }
+
+        const headR = maxRadius * (1.52 + threat.level * 0.18);
+
+        ctx.save();
+        ctx.translate(
+          pts[0].x + Math.cos(headAngle) * lungeOffset,
+          pts[0].y + Math.sin(headAngle) * lungeOffset
+        );
+        ctx.rotate(headAngle);
+
+        // Flickering forked tongue (faster & longer when hungry/nearby!)
+        const tongueCycle = Math.sin(now * (threat.level > 0 ? 0.022 : 0.009) + idx * 2.1);
+        if (tongueCycle > (threat.level > 0 ? -0.3 : 0.05)) {
+          const tLen = headR * (0.9 + Math.abs(tongueCycle) * (0.45 + threat.level * 0.4));
+          ctx.strokeStyle = '#fb7185';
+          ctx.lineWidth = Math.max(1.5, tileSize * 0.034);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(headR * 0.85, 0);
+          ctx.lineTo(headR + tLen, 0);
+          ctx.moveTo(headR + tLen * 0.65, 0);
+          ctx.lineTo(headR + tLen * 1.2, -4);
+          ctx.moveTo(headR + tLen * 0.65, 0);
+          ctx.lineTo(headR + tLen * 1.2, 4);
+          ctx.stroke();
+        }
+
+        // Open Jaws & Sharp White Fangs + Venom Drip when player is nearby!
+        if (jawOpen > 0.1) {
+          const gape = headR * 0.55 * jawOpen;
+          // Dark open mouth cavity
+          ctx.fillStyle = '#450a0a';
+          ctx.beginPath();
+          ctx.ellipse(headR * 0.72, 0, headR * 0.52, gape + headR * 0.18, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Twin curved white fangs
+          ctx.fillStyle = '#ffffff';
+          [-1, 1].forEach(side => {
+            const fy = side * (gape * 0.72 + headR * 0.16);
+            ctx.beginPath();
+            ctx.moveTo(headR * 0.92, fy * 0.65);
+            ctx.lineTo(headR * 1.28, fy * 0.35);
+            ctx.lineTo(headR * 0.86, fy * 1.05);
+            ctx.closePath();
+            ctx.fill();
+
+            // Glowing green venom bead on fang tip
+            ctx.fillStyle = '#4ade80';
+            ctx.beginPath();
+            ctx.arc(headR * 1.28, fy * 0.35, Math.max(1.3, headR * 0.11), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+          });
+        }
+
+        // Angular viper head polygon (snout forward, flared menacing jaw cheeks)
+        ctx.fillStyle = snake.body;
+        ctx.strokeStyle = snake.dark;
+        ctx.lineWidth = 2;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(headR * 1.2, 0);               // Snout tip
+        ctx.lineTo(headR * 0.42, -headR * 0.7);   // Right brow
+        ctx.lineTo(-headR * 0.68, -headR * 0.98); // Flared right jaw
+        ctx.lineTo(-headR * 0.86, 0);             // Neck base
+        ctx.lineTo(-headR * 0.68, headR * 0.98);  // Flared left jaw
+        ctx.lineTo(headR * 0.42, headR * 0.7);    // Left brow
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Crown diamond mark on head
+        ctx.fillStyle = snake.belly;
+        ctx.globalAlpha = 0.72;
+        ctx.beginPath();
+        ctx.moveTo(headR * 0.15, 0);
+        ctx.lineTo(-headR * 0.25, -headR * 0.28);
+        ctx.lineTo(-headR * 0.55, 0);
+        ctx.lineTo(-headR * 0.25, headR * 0.28);
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        // Fierce Slit Viper Eyes + Angry Brow Ridges
+        const eyeX = headR * 0.22;
+        const eyeY = headR * 0.48;
+        const eyeR = Math.max(2.4, headR * 0.25);
+        [-1, 1].forEach(side => {
+          const ey = side * eyeY;
+          ctx.fillStyle = threat.level > 0 ? '#fca5a5' : '#fef08a';
+          ctx.strokeStyle = snake.dark;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.ellipse(eyeX, ey, eyeR * 1.15, eyeR * 0.78, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Vertical slit pupil
+          ctx.fillStyle = '#111827';
+          ctx.beginPath();
+          ctx.ellipse(eyeX + eyeR * 0.15, ey, eyeR * 0.28, eyeR * 0.68, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Scary angled brow ridge
+          ctx.strokeStyle = snake.dark;
+          ctx.lineWidth = Math.max(1.6, headR * 0.15);
+          ctx.beginPath();
+          ctx.moveTo(eyeX + eyeR * 1.0, ey * 0.55);
+          ctx.lineTo(eyeX - eyeR * 0.9, ey * 1.25);
+          ctx.stroke();
+        });
+
+        // Tiny nostrils
+        ctx.fillStyle = snake.dark;
+        ctx.beginPath();
+        ctx.arc(headR * 0.88, -headR * 0.15, Math.max(1, headR * 0.08), 0, Math.PI * 2);
+        ctx.arc(headR * 0.88, headR * 0.15, Math.max(1, headR * 0.08), 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawToken(ctx, player, visual, isActive) {
+        const s = Math.max(10, tileSize * 0.31) * visual.scale;
+        const pose = visual.pose || 'idle';
+        const phase = visual.phase || 0;
+        const dir = visual.dir || 1;
+        const feetY = visual.y + s * 0.62 - visual.hopHeight;
+
+        ctx.save();
+
+        // Ground shadow shrinks as stick man jumps higher
+        const shadowScale = Math.max(0.4, 1 - visual.hopHeight / (tileSize * 0.9));
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+        ctx.beginPath();
+        ctx.ellipse(visual.x, visual.y + s * 0.65, s * 0.65 * shadowScale, s * 0.25 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Active golden ring under feet
+        if (isActive) {
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.ellipse(visual.x, visual.y + s * 0.65, s * 0.78, s * 0.3, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Compute stick-figure joint offsets per pose
+        const lean = pose === 'run' ? dir * s * 0.18 : pose === 'slide' ? -dir * s * 0.16 : 0;
+        const hipX = visual.x;
+        const hipY = feetY - s * 0.48;
+        const shoulderX = hipX + lean;
+        const shoulderY = hipY - s * 0.44;
+        const headR = s * 0.38;
+        const headX = shoulderX + lean * 0.35;
+        const headY = shoulderY - headR * 0.98;
+
+        const inSnakeDanger = pose === 'idle' && player.tile > 0 && SNAKES.some(sk => sk.from - player.tile >= 1 && sk.from - player.tile <= 3);
+        const shiverX = inSnakeDanger ? Math.sin(performance.now() * 0.05) * 1.6 : 0;
+
+        let lFoot = { x: hipX - s * 0.22, y: feetY };
+        let rFoot = { x: hipX + s * 0.22, y: feetY };
+        let lHand = inSnakeDanger
+          ? { x: shoulderX - s * 0.36 + shiverX, y: shoulderY - s * 0.18 }
+          : { x: shoulderX - s * 0.32, y: shoulderY + s * 0.24 };
+        let rHand = inSnakeDanger
+          ? { x: shoulderX + s * 0.36 + shiverX, y: shoulderY - s * 0.18 }
+          : { x: shoulderX + s * 0.32, y: shoulderY + s * 0.24 };
+
+        if (pose === 'jump') {
+          // 1 or 2: energetic jump with arms raised & legs tucked
+          lFoot = { x: hipX - s * 0.28, y: hipY + s * 0.3 };
+          rFoot = { x: hipX + s * 0.28, y: hipY + s * 0.3 };
+          lHand = { x: shoulderX - s * 0.38, y: shoulderY - s * 0.34 };
+          rHand = { x: shoulderX + s * 0.38, y: shoulderY - s * 0.34 };
+        } else if (pose === 'walk') {
+          // 3 or 4: brisk walking stride
+          const swing = Math.sin(phase) * s * 0.32;
+          lFoot = { x: hipX + swing, y: feetY - Math.max(0, Math.cos(phase)) * s * 0.08 };
+          rFoot = { x: hipX - swing, y: feetY - Math.max(0, -Math.cos(phase)) * s * 0.08 };
+          lHand = { x: shoulderX - swing * 0.85, y: shoulderY + s * 0.22 };
+          rHand = { x: shoulderX + swing * 0.85, y: shoulderY + s * 0.22 };
+        } else if (pose === 'run') {
+          // 5 or 6: fast sprint with wide pumping arms/legs & speed lines
+          const swing = Math.sin(phase) * s * 0.48;
+          lFoot = { x: hipX + swing, y: feetY - Math.max(0, Math.cos(phase)) * s * 0.16 };
+          rFoot = { x: hipX - swing, y: feetY - Math.max(0, -Math.cos(phase)) * s * 0.16 };
+          lHand = { x: shoulderX - swing * 0.95, y: shoulderY + s * 0.06 };
+          rHand = { x: shoulderX + swing * 0.95, y: shoulderY + s * 0.06 };
+
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+          ctx.lineWidth = 1.6;
+          ctx.lineCap = 'round';
+          for (let k = 0; k < 2; k++) {
+            const ly = shoulderY + k * s * 0.26;
+            ctx.beginPath();
+            ctx.moveTo(shoulderX - dir * s * 0.55, ly);
+            ctx.lineTo(shoulderX - dir * s * 1.05, ly);
+            ctx.stroke();
+          }
+        } else if (pose === 'climb') {
+          const alt = Math.sin(phase) * s * 0.22;
+          lFoot = { x: hipX - s * 0.24, y: feetY - Math.max(0, alt) };
+          rFoot = { x: hipX + s * 0.24, y: feetY - Math.max(0, -alt) };
+          lHand = { x: shoulderX - s * 0.3, y: shoulderY - s * 0.28 + alt };
+          rHand = { x: shoulderX + s * 0.3, y: shoulderY - s * 0.28 - alt };
+        } else if (pose === 'slide') {
+          const flail = Math.sin(phase) * s * 0.18;
+          lFoot = { x: hipX - s * 0.3, y: hipY + s * 0.36 };
+          rFoot = { x: hipX + s * 0.3, y: hipY + s * 0.36 };
+          lHand = { x: shoulderX - s * 0.42, y: shoulderY - s * 0.28 + flail };
+          rHand = { x: shoulderX + s * 0.42, y: shoulderY - s * 0.28 - flail };
+        }
+
+        const limbW = Math.max(2.4, s * 0.17);
+        const drawStickLimbs = (strokeStyle, extraW) => {
+          ctx.strokeStyle = strokeStyle;
+          ctx.lineWidth = limbW + extraW;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          // Torso
+          ctx.moveTo(shoulderX, shoulderY);
+          ctx.lineTo(hipX, hipY);
+          // Legs
+          ctx.moveTo(hipX, hipY); ctx.lineTo(lFoot.x, lFoot.y);
+          ctx.moveTo(hipX, hipY); ctx.lineTo(rFoot.x, rFoot.y);
+          // Arms
+          ctx.moveTo(shoulderX, shoulderY + s * 0.08); ctx.lineTo(lHand.x, lHand.y);
+          ctx.moveTo(shoulderX, shoulderY + s * 0.08); ctx.lineTo(rHand.x, rHand.y);
+          ctx.stroke();
+        };
+
+        // Crisp dark outline + colored stick-man limbs
+        drawStickLimbs('#ffffff', 2.4);
+        drawStickLimbs(player.color.dark, 0.8);
+        drawStickLimbs(player.color.hex, 0);
+
+        // Stick-man Head Badge with Initials
+        const grad = ctx.createRadialGradient(
+          headX - headR * 0.3, headY - headR * 0.3, headR * 0.1,
+          headX, headY, headR
+        );
+        grad.addColorStop(0, player.color.light);
+        grad.addColorStop(0.6, player.color.hex);
+        grad.addColorStop(1, player.color.dark);
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(headX, headY, headR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `800 ${Math.max(7.5, Math.round(headR * 0.95))}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(0,0,0,0.5)';
+        ctx.shadowBlur = 2;
+        ctx.fillText(player.initials, headX, headY + 0.5);
+
+        ctx.restore();
+      }
+
+      function drawEffects(ctx, now) {
+        // Ambient subtle fireflies
+        state.fireflies.forEach(f => {
+          f.x = (f.x + f.vx + boardSize) % boardSize;
+          f.y = (f.y + f.vy + boardSize) % boardSize;
+          const alpha = 0.15 + 0.25 * (0.5 + 0.5 * Math.sin(now * 0.003 + f.phase));
+          ctx.fillStyle = `rgba(254, 240, 138, ${alpha.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Action particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.life -= p.decay;
+          if (p.life <= 0) {
+            state.particles.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = p.life;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Floating text callouts
+        for (let i = state.floatingLabels.length - 1; i >= 0; i--) {
+          const fl = state.floatingLabels[i];
+          fl.y -= 0.7;
+          fl.life -= 0.014;
+          if (fl.life <= 0) {
+            state.floatingLabels.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, fl.life * 1.4);
+          ctx.font = `800 ${Math.max(13, Math.round(tileSize * 0.34))}px Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = 'rgba(10, 20, 16, 0.85)';
+          ctx.strokeText(fl.text, fl.x, fl.y);
+          ctx.fillStyle = fl.color;
+          ctx.fillText(fl.text, fl.x, fl.y);
+          ctx.restore();
+        }
+
+        // Victory confetti
+        for (let i = state.confetti.length - 1; i >= 0; i--) {
+          const c = state.confetti[i];
+          c.x += c.vx;
+          c.y += c.vy;
+          c.rot += c.vrot;
+          if (c.y > boardSize + 30) {
+            state.confetti.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.translate(c.x, c.y);
+          ctx.rotate(c.rot);
+          ctx.fillStyle = c.color;
+          ctx.fillRect(-c.size * 0.5, -c.size * 0.3, c.size, c.size * 0.6);
+          ctx.restore();
+        }
+      }
+
+      function renderLoop(now) {
+        drawBoard(now);
+        state.rafId = requestAnimationFrame(renderLoop);
+      }
+
+      // ============================================================
+      // 12. EVENT LISTENERS & INITIALIZATION
+      // ============================================================
+      function bindEvents() {
+        window.addEventListener('resize', detectDeviceAndResize);
+
+        dom.countSelector.addEventListener('click', e => {
+          const btn = e.target.closest('.count-btn');
+          if (!btn) return;
+          sound.click();
+          state.playerCount = Number(btn.dataset.count);
+          renderSetupModal();
+        });
+
+        dom.startGameBtn.addEventListener('click', startGameFromSetup);
+
+        dom.rollBtn.addEventListener('click', handleRoll);
+        dom.diceStage.addEventListener('click', handleRoll);
+        dom.diceStage.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleRoll();
+          }
+        });
+
+        window.addEventListener('keydown', e => {
+          if (e.key !== ' ' && e.key !== 'Enter') return;
+          const activeTag = document.activeElement && document.activeElement.tagName;
+          if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+          if (
+            dom.setupModal.classList.contains('open') ||
+            dom.rulesModal.classList.contains('open') ||
+            dom.victoryModal.classList.contains('open')
+          ) return;
+          e.preventDefault();
+          handleRoll();
+        });
+
+        dom.soundToggleBtn.addEventListener('click', () => {
+          sound.muted = !sound.muted;
+          dom.soundIcon.textContent = sound.muted ? '🔇' : '🔊';
+          dom.soundToggleBtn.classList.toggle('muted', sound.muted);
+          if (!sound.muted) sound.click();
+        });
+
+        dom.rulesBtn.addEventListener('click', () => {
+          sound.click();
+          dom.rulesModal.classList.add('open');
+        });
+
+        dom.closeRulesBtn.addEventListener('click', () => {
+          sound.click();
+          dom.rulesModal.classList.remove('open');
+        });
+
+        dom.rulesModal.addEventListener('click', e => {
+          if (e.target === dom.rulesModal) dom.rulesModal.classList.remove('open');
+        });
+
+        dom.setupBtn.addEventListener('click', () => {
+          sound.click();
+          clearTimeout(state.botTimer);
+          renderSetupModal();
+          dom.setupModal.classList.add('open');
+        });
+
+        dom.rematchBtn.addEventListener('click', startGameFromSetup);
+        dom.changePlayersBtn.addEventListener('click', () => {
+          sound.click();
+          dom.victoryModal.classList.remove('open');
+          renderSetupModal();
+          dom.setupModal.classList.add('open');
+        });
+
+
+      }
+
+      window.onload = () => {
+        initFireflies();
+        detectDeviceAndResize();
+        renderSetupModal();
+        bindEvents();
+        if (state.rafId) cancelAnimationFrame(state.rafId);
+        state.rafId = requestAnimationFrame(renderLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
