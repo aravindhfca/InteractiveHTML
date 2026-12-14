@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🎈 Balloon Pop!</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body {
+    width:100%; height:100%; overflow:hidden;
+    font-family: 'Comic Sans MS', 'Trebuchet MS', system-ui, sans-serif;
+    background:#8fd3ff;
+  }
+  canvas { display:block; position:fixed; inset:0; touch-action:none; cursor:pointer; }
+
+  #hud {
+    position:fixed; top:14px; left:14px; z-index:10;
+    display:flex; align-items:center; gap:10px; pointer-events:none;
+  }
+  .score-pill {
+    background: rgba(255,255,255,0.9);
+    border-radius: 999px;
+    padding: 8px 22px 8px 14px;
+    display:flex; align-items:center; gap:8px;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.12), 0 6px 18px rgba(0,0,0,0.15);
+    font-size: 28px; font-weight: bold; color:#e8487a;
+  }
+  .score-pill .star { font-size:30px; color:#ffc12e; text-shadow:0 2px 0 #d99a00; }
+  #score { min-width:34px; text-align:left; }
+
+  #muteBtn {
+    position:fixed; top:14px; right:14px; z-index:10;
+    width:56px; height:56px; border:none; border-radius:50%;
+    background:rgba(255,255,255,0.9); font-size:26px; cursor:pointer;
+    box-shadow:0 4px 0 rgba(0,0,0,0.12);
+    transition: transform .08s;
+  }
+  #muteBtn:active { transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,0.12); }
+
+  #overlay {
+    position:fixed; inset:0; z-index:20;
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(20,40,80,0.35);
+    backdrop-filter: blur(3px);
+    cursor:pointer;
+  }
+  .card {
+    background:#fff; border-radius:36px; padding:40px 48px; text-align:center;
+    box-shadow:0 16px 0 rgba(0,0,0,0.18), 0 24px 60px rgba(0,0,0,0.3);
+    max-width:90vw;
+    animation: pop-in .45s cubic-bezier(.2,1.6,.5,1);
+  }
+  @keyframes pop-in {
+    0% { transform:scale(.6); opacity:0; }
+    100% { transform:scale(1); opacity:1; }
+  }
+  .card h1 {
+    font-size: clamp(32px, 7vw, 56px); color:#ff5a7a;
+    margin-bottom:8px; text-shadow:0 3px 0 #ffd0de;
+  }
+  .card p { font-size: clamp(16px, 3vw, 22px); color:#5a6b8c; margin-bottom:26px; }
+  #playBtn {
+    font-family:inherit; font-size: clamp(22px,4vw,32px); font-weight:bold;
+    color:#fff; background:#4ecdc4; border:none; border-radius:999px;
+    padding:18px 52px; cursor:pointer; box-shadow:0 8px 0 #2a9d94;
+    transition: transform .08s;
+  }
+  #playBtn:active { transform:translateY(6px); box-shadow:0 2px 0 #2a9d94; }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div class="score-pill"><span class="star">★</span><span id="score">0</span></div>
+</div>
+
+<button id="muteBtn" aria-label="Toggle sound">🔊</button>
+
+<div id="overlay">
+  <div class="card">
+    <h1>🎈 Balloon Pop!</h1>
+    <p>Click the balloons to pop them!</p>
+    <button id="playBtn">▶ Play</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   SETUP
+   ============================================================ */
+const canvas   = document.getElementById('game');
+const ctx      = canvas.getContext('2d');
+const scoreEl  = document.getElementById('score');
+const overlay  = document.getElementById('overlay');
+const playBtn  = document.getElementById('playBtn');
+const muteBtn  = document.getElementById('muteBtn');
+
+let W = 0, H = 0, DPR = 1;
+
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width  = Math.round(W * DPR);
+  canvas.height = Math.round(H * DPR);
+  canvas.style.width  = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* ============================================================
+   SOUND ENGINE (Web Audio — no external files needed)
+   ============================================================ */
+let audioCtx = null;
+let masterGain = null;
+let muted = false;
+
+function initAudio() {
+  if (audioCtx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  audioCtx = new AC();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.32;
+  masterGain.connect(audioCtx.destination);
+}
+
+/* Pentatonic scale — always sounds nice, never sour */
+const SCALE = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
+
+function playPop(freq) {
+  if (!audioCtx || muted) return;
+  const t = audioCtx.currentTime;
+
+  /* 1. Short noise burst = the "pop" */
+  const len = Math.floor(audioCtx.sampleRate * 0.09);
+  const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) {
+    data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  }
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buf;
+
+  const bp = audioCtx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = 1100 + Math.random() * 600;
+  bp.Q.value = 0.9;
+
+  const ng = audioCtx.createGain();
+  ng.gain.setValueAtTime(0.55, t);
+  ng.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+
+  noise.connect(bp).connect(ng).connect(masterGain);
+  noise.start(t);
+  noise.stop(t + 0.12);
+
+  /* 2. Rising tone = the "boing" */
+  const osc = audioCtx.createOscillator();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, t);
+  osc.frequency.exponentialRampToValueAtTime(freq * 0.55, t + 0.13);
+
+  const og = audioCtx.createGain();
+  og.gain.setValueAtTime(0.0001, t);
+  og.gain.linearRampToValueAtTime(0.3, t + 0.012);
+  og.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+
+  osc.connect(og).connect(masterGain);
+  osc.start(t);
+  osc.stop(t + 0.18);
+}
+
+function playCelebration() {
+  if (!audioCtx || muted) return;
+  const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98];
+  notes.forEach((f, i) => {
+    const t = audioCtx.currentTime + i * 0.085;
+    const osc = audioCtx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.value = f;
+
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.25, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+
+    osc.connect(g).connect(masterGain);
+    osc.start(t);
+    osc.stop(t + 0.5);
+  });
+}
+
+/* ============================================================
+   GAME STATE
+   ============================================================ */
+const COLORS = [
+  { main:'#ff5a7a', light:'#ffb3c2', dark:'#c92b4c' }, // pink
+  { main:'#ffb02e', light:'#ffd98a', dark:'#c47c00' }, // orange
+  { main:'#4ecdc4', light:'#a8f0ea', dark:'#1f8f88' }, // teal
+  { main:'#a78bfa', light:'#d6c9ff', dark:'#6d4fd6' }, // purple
+  { main:'#5ad2ff', light:'#b6ecff', dark:'#0f8fc4' }, // blue
+  { main:'#7ee06a', light:'#c4f5b8', dark:'#3d9b2c' }, // green
+  { main:'#ff8fb1', light:'#ffd0de', dark:'#d4507a' }, // rose
+];
+
+let running     = false;
+let score       = 0;
+let level       = 1;
+let balloons    = [];
+let particles   = [];
+let floaters    = [];
+let clouds      = [];
+let spawnTimer  = 0;
+let banner      = null;
+let lastTime    = 0;
+
+/* ============================================================
+   CLOUDS
+   ============================================================ */
+function initClouds() {
+  clouds = [];
+  const n = Math.max(4, Math.round(W / 320));
+  for (let i = 0; i < n; i++) {
+    clouds.push({
+      x: Math.random() * W,
+      y: Math.random() * H * 0.55,
+      s: 0.6 + Math.random() * 0.9,
+      v: 8 + Math.random() * 14,
+      o: 0.45 + Math.random() * 0.35
+    });
+  }
+}
+initClouds();
+
+function drawCloud(c) {
+  ctx.save();
+  ctx.globalAlpha = c.o;
+  ctx.fillStyle = '#ffffff';
+  const r = 28 * c.s;
+  ctx.beginPath();
+  ctx.arc(c.x,                 c.y,               r,        0, Math.PI * 2);
+  ctx.arc(c.x + r * 0.95,      c.y + r * 0.18,    r * 0.75, 0, Math.PI * 2);
+  ctx.arc(c.x - r * 0.95,      c.y + r * 0.22,    r * 0.65, 0, Math.PI * 2);
+  ctx.arc(c.x + r * 0.15,      c.y - r * 0.45,    r * 0.7,  0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/* ============================================================
+   BALLOONS
+   ============================================================ */
+function spawnBalloon() {
+  const r = 34 + Math.random() * 20;
+  const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+  const speed = 46 + level * 9 + Math.random() * 24;
+  const baseX = r + 24 + Math.random() * Math.max(1, W - 2 * r - 48);
+
+  balloons.push({
+    baseX,
+    x: baseX,
+    y: H + r * 1.6,
+    r,
+    vy: speed,
+    swayAmp: 12 + Math.random() * 24,
+    swayPhase: Math.random() * Math.PI * 2,
+    swaySpeed: 0.7 + Math.random() * 0.8,
+    color,
+    rot: 0,
+    t: 0
+  });
+}
+
+function drawBalloon(b) {
+  const r = b.r;
+  ctx.save();
+  ctx.translate(b.x, b.y);
+  ctx.rotate(b.rot);
+
+  /* String */
+  const swing = Math.sin(b.t * 3 + b.swayPhase) * 9;
+  ctx.beginPath();
+  ctx.moveTo(0, r * 1.15);
+  ctx.quadraticCurveTo(swing, r * 1.75, -swing * 0.4, r * 2.4);
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  /* Knot */
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.14, r * 1.12);
+  ctx.lineTo( r * 0.14, r * 1.12);
+  ctx.lineTo(0, r * 1.32);
+  ctx.closePath();
+  ctx.fillStyle = b.color.dark;
+  ctx.fill();
+
+  /* Body with radial gradient for a 3-D balloon look */
+  const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.45, r * 0.08, 0, 0, r * 1.35);
+  grad.addColorStop(0,   b.color.light);
+  grad.addColorStop(0.5, b.color.main);
+  grad.addColorStop(1,   b.color.dark);
+
+  ctx.beginPath();
+  ctx.ellipse(0, 0, r, r * 1.16, 0, 0, Math.PI * 2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  /* Shiny highlight */
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.34, -r * 0.48, r * 0.2, r * 0.3, -0.5, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/* ============================================================
+   PARTICLES (confetti + pop ring)
+   ============================================================ */
+function burst(x, y, color) {
+  /* Expanding ring */
+  particles.push({
+    type: 'ring', x, y,
+    r: 12, maxR: 78,
+    life: 0.45, maxLife: 0.45,
+    color: color.light
+  });
+
+  /* Confetti */
+  for (let i = 0; i < 18; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 130 + Math.random() * 280;
+    const life = 0.85 + Math.random() * 0.7;
+    particles.push({
+      type: 'confetti',
+      x, y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp - 90,
+      size: 3 + Math.random() * 5,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 16,
+      color: Math.random() < 0.45 ? color.main
+           : Math.random() < 0.6  ? color.light
+           : '#ffffff',
+      life, maxLife: life
+    });
+  }
+}
+
+function confettiRain() {
+  for (let i = 0; i < 45; i++) {
+    const life = 1.6 + Math.random() * 1.2;
+    particles.push({
+      type: 'confetti',
+      x: Math.random() * W,
+      y: -20 - Math.random() * 120,
+      vx: (Math.random() - 0.5) * 90,
+      vy: 120 + Math.random() * 180,
+      size: 4 + Math.random() * 5,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 12,
+      color: COLORS[Math.floor(Math.random() * COLORS.length)].main,
+      life, maxLife: life
+    });
+  }
+}
+
+function drawParticle(p) {
+  const k = p.life / p.maxLife;
+
+  if (p.type === 'ring') {
+    const prog = 1 - k;
+    ctx.save();
+    ctx.globalAlpha = k;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r + (p.maxR - p.r) * prog, 0, Math.PI * 2);
+    ctx.strokeStyle = p.color;
+    ctx.lineWidth = 5 * k + 1;
+    ctx.stroke();
+    ctx.restore();
+  } else {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, k * 1.6);
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(-p.size, -p.size * 0.6, p.size * 2, p.size * 1.2);
+    ctx.restore();
+  }
+}
+
+/* ============================================================
+   POPPING
+   ============================================================ */
+function popBalloon(b, index) {
+  balloons.splice(index, 1);
+  score++;
+  scoreEl.textContent = score;
+
+  playPop(SCALE[(score - 1) % SCALE.length]);
+  burst(b.x, b.y, b.color);
+
+  floaters.push({ x: b.x, y: b.y, life: 1, text: '+1' });
+
+  if (score % 10 === 0) levelUp();
+}
+
+function levelUp() {
+  level++;
+  banner = { text: 'Level ' + level + '! 🎉', life: 2.2, maxLife: 2.2 };
+  playCelebration();
+  confettiRain();
+  setTimeout(confettiRain, 350);
+}
+
+/* ============================================================
+   INPUT
+   ============================================================ */
+canvas.addEventListener('pointerdown', (e) => {
+  if (!running) return;
+
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+
+  /* Hit-test from the front-most balloon backwards */
+  for (let i = balloons.length - 1; i >= 0; i--) {
+    const b = balloons[i];
+    const dx = mx - b.x;
+    const dy = my - b.y;
+    const a = b.r * 1.12;
+    const c = b.r * 1.3;
+
+    if ((dx * dx) / (a * a) + (dy * dy) / (c * c) <= 1) {
+      popBalloon(b, i);
+      return;
+    }
+  }
+});
+
+/* ============================================================
+   UPDATE / RENDER LOOP
+   ============================================================ */
+function update(dt) {
+  /* Clouds drift forever */
+  for (const c of clouds) {
+    c.x += c.v * dt;
+    if (c.x - 130 * c.s > W) c.x = -130 * c.s;
+  }
+
+  if (running) {
+    /* Spawn balloons */
+    spawnTimer -= dt;
+    const maxBalloons = 6;
+    if (spawnTimer <= 0 && balloons.length < maxBalloons) {
+      spawnBalloon();
+      spawnTimer = Math.max(0.38, 0.9 - level * 0.05) + Math.random() * 0.35;
+    }
+
+    /* Move balloons */
+    for (let i = balloons.length - 1; i >= 0; i--) {
+      const b = balloons[i];
+      b.t += dt;
+      b.y -= b.vy * dt;
+      b.x = b.baseX + Math.sin(b.t * b.swaySpeed + b.swayPhase) * b.swayAmp;
+      b.rot = Math.sin(b.t * b.swaySpeed + b.swayPhase) * 0.10;
+
+      if (b.y < -b.r * 2.4) balloons.splice(i, 1);
+    }
+  }
+
+  /* Particles */
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= dt;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+
+    if (p.type === 'confetti') {
+      p.vy += 720 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= (1 - 1.2 * dt);
+      p.rot += p.vr * dt;
+    }
+  }
+
+  /* Floating "+1" texts */
+  for (let i = floaters.length - 1; i >= 0; i--) {
+    const f = floaters[i];
+    f.life -= dt * 1.4;
+    f.y -= 70 * dt;
+    if (f.life <= 0) floaters.splice(i, 1);
+  }
+
+  /* Level banner */
+  if (banner) {
+    banner.life -= dt;
+    if (banner.life <= 0) banner = null;
+  }
+}
+
+function render() {
+  /* Sky */
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0,    '#7ec8ff');
+  sky.addColorStop(0.55, '#bfe9ff');
+  sky.addColorStop(1,    '#eaf9ff');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  clouds.forEach(drawCloud);
+  balloons.forEach(drawBalloon);
+  particles.forEach(drawParticle);
+
+  /* Floating "+1" */
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 30px "Comic Sans MS", "Trebuchet MS", sans-serif';
+  for (const f of floaters) {
+    ctx.globalAlpha = Math.min(1, f.life);
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#ffffff';
+    ctx.strokeText(f.text, f.x, f.y);
+    ctx.fillStyle = '#ffb02e';
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.restore();
+
+  /* Level-up banner */
+  if (banner) {
+    const prog  = 1 - banner.life / banner.maxLife;
+    const scale = 1 + Math.sin(Math.min(prog * 6, Math.PI)) * 0.18;
+    const size  = Math.min(72, W / 9);
+
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.scale(scale, scale);
+    ctx.globalAlpha = Math.min(1, banner.life * 1.5);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold ' + size + 'px "Comic Sans MS", "Trebuchet MS", sans-serif';
+    ctx.lineWidth = size * 0.22;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineJoin = 'round';
+    ctx.strokeText(banner.text, 0, 0);
+    ctx.fillStyle = '#ff5a7a';
+    ctx.fillText(banner.text, 0, 0);
+    ctx.restore();
+  }
+}
+
+function loop(now) {
+  if (!lastTime) lastTime = now;
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+
+  update(dt);
+  render();
+
+  requestAnimationFrame(loop);
+}
+
+/* ============================================================
+   START / MUTE
+   ============================================================ */
+function startGame() {
+  initAudio();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+
+  overlay.classList.add('hidden');
+  running = true;
+  score = 0;
+  level = 1;
+  scoreEl.textContent = '0';
+  balloons = [];
+  particles = [];
+  floaters = [];
+  spawnTimer = 0;
+  banner = null;
+
+  /* Little welcome sound */
+  playCelebration();
+}
+
+overlay.addEventListener('pointerdown', startGame);
+playBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); startGame(); });
+
+muteBtn.addEventListener('pointerdown', (e) => {
+  e.stopPropagation();
+  muted = !muted;
+  muteBtn.textContent = muted ? '🔇' : '🔊';
+  if (masterGain) masterGain.gain.value = muted ? 0 : 0.32;
+});
+
+/* ============================================================
+   GO!
+   ============================================================ */
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
